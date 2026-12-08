@@ -50,11 +50,6 @@ class CloverUtils {
     }
 
     @CompileStatic
-    static FileCollection getInstrumentationClasspath(Project project, FileCollection originalClasspath) {
-        originalClasspath.filter { File file -> !file.directory } + project.configurations.getByName(CloverPlugin.CONFIGURATION_NAME)
-    }
-
-    @CompileStatic
     static FileCollection getGroovyClasspath(Project project) {
         // We use the test sourceSet to derive the GroovyCompile built-in task name
         // and from there extract the correct GroovyClasspath. This is more closely

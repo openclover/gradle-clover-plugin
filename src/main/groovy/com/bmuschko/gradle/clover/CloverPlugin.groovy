@@ -183,7 +183,7 @@ class CloverPlugin implements Plugin<Project> {
         TaskProvider<CloverInstrumentationTask> instrumentCodeTask = project.tasks.register(getInstrumentationTaskName(test), CloverInstrumentationTask) { CloverInstrumentationTask task ->
             task.dependsOn(originalTestClassesDirs)
             task.antClasspath.from(context.antClasspath)
-            task.instrumentationClasspath.from(project.provider { getInstrumentationClasspath(project, originalClasspath) })
+            task.instrumentationClasspath.from(originalClasspath, context.cloverConfiguration)
             task.groovyClasspath.from(project.provider { hasGroovyPlugin(project) ? getGroovyClasspath(project) : project.files() })
             task.cloverEnabled.set(project.provider { convention.enabled })
             task.compileGroovy.set(project.provider { hasGroovyPlugin(project) })

@@ -35,7 +35,7 @@ abstract class CloverInstrumentationTask extends DefaultTask {
     abstract ConfigurableFileCollection getAntClasspath()
 
     /**
-     * Libraries the instrumented code needs to compile against.
+     * The test task's original classpath. Its libraries (not its directories) go on the Ant process classpath.
      */
     @Classpath
     abstract ConfigurableFileCollection getInstrumentationClasspath()
@@ -138,7 +138,8 @@ abstract class CloverInstrumentationTask extends DefaultTask {
         File databaseFile = getCloverDatabaseFile().get().asFile
         databaseFile.parentFile.mkdirs()
 
-        FileCollection classpath = getAntClasspath() + getInstrumentationClasspath()
+        // Directories are filtered here, at execution time, so the configuration does not depend on which exist
+        FileCollection classpath = getAntClasspath() + getInstrumentationClasspath().filter { File file -> !file.directory }
         if (getCompileGroovy().get()) {
             classpath = classpath + getGroovyClasspath()
         }

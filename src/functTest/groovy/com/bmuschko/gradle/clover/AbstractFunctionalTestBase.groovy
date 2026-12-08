@@ -130,7 +130,7 @@ abstract class AbstractFunctionalTestBase extends Specification {
             .collect { "'$it'" }
             .join(", ")
 
-        initScript << """
+        String injection = """
 initscript {
     rootProject {
         buildscript {
@@ -140,6 +140,9 @@ initscript {
         }
     }
 }"""
-
+        // Add the block once: an init script that changes between builds stops the configuration cache being reused
+        if (!initScript.exists() || !initScript.text.contains(injection)) {
+            initScript << injection
+        }
     }
 }
