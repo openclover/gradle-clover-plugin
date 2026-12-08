@@ -1,0 +1,29 @@
+plugins {
+    id 'com.bmuschko.clover'
+    id 'java'
+}
+
+apply from: '../deps.gradle'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation deps.junit
+    clover deps.clover
+}
+
+tasks.withType(JavaCompile) {
+    options.encoding = 'UTF-8'
+}
+
+clover {
+    // Leave one main class and one test class out of instrumentation
+    excludes = ['**/Shelf.java']
+    testExcludes = ['**/ShelfTest.java']
+
+    compiler {
+        encoding = 'UTF-8'
+    }
+}
