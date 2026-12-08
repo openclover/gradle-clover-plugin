@@ -1,3 +1,17 @@
+### Version 4.0.0 (unreleased)
+
+## BREAKING CHANGE: Gradle 9.0 or later is required
+
+* Compatibility with Gradle 9: `clover` is now a project extension instead of a convention, and the tasks use lazy properties.
+* No use of Gradle's Ant integration, which Gradle 9.9 deprecates and Gradle 10 removes. The plugin brings its own Ant
+  (the new `cloverAnt` configuration, default `org.apache.ant:ant:1.10.18`) and runs the OpenClover Ant tasks in a separate
+  Java process, using the JVM of the project's Java toolchain and the project's own Groovy.
+* The `clover` configuration defaults to `org.openclover:clover:5.1.1`.
+* Groovy code can use Java code of the same source set when instrumented (openclover/clover#114).
+* Support for the configuration cache.
+* With `optimizeTests`, a test task that OpenClover leaves with no tests to run no longer fails.
+* Built with Java 17 and Groovy 4.
+
 ### Version 3.0.7
 
 No changes, created to fix issues with Github pages

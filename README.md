@@ -24,15 +24,19 @@ The plugin provides generation of code coverage reports using [OpenClover](http:
 
 # Gradle Compatibility Tested
 
-Built for OpenJDK JDK8
-Tested with OpenJDK JDK8
+Built for and tested with OpenJDK JDK17, OpenClover 5.1.1.
 
 | Gradle Version | Works |
 |:--------------:| :---: |
-|     6.1        | yes   |
-|     6.9.4      | yes   |
-|     7.6.4      | yes   |
-|     8.10.1     | yes   |
+|     9.0.0      | yes   |
+|     9.9.3      | yes   |
+
+The functional tests run with `--warning-mode=fail`, so the plugin uses no API that Gradle has deprecated,
+including the Ant integration that Gradle 10 removes. The plugin also works with the configuration cache.
+
+# Gradle version 8.x and older
+
+Version 4.0.0 and newer need Gradle 9.0 or later. For Gradle 8.x and older, use version 3.0.7 or older of this plugin.
 
 # Gradle version 6.0.1 and older
 
@@ -67,11 +71,21 @@ example on how to retrieve it from Gradle Plugins Portal:
         }
     }
 
-To define the Clover dependency please use the `clover` configuration name in your `dependencies` closure. If you are working
-with a multi-module project make sure you apply the plugin and declare the `clover` dependency within the `allprojects` closure.
+The plugin uses OpenClover 5.1.1 unless you declare another version with the `clover` configuration in your
+`dependencies` closure. If you are working with a multi-module project make sure you apply the plugin, and declare
+any `clover` dependency, within the `allprojects` closure.
 
     dependencies {
-        clover 'org.openclover:clover:4.4.1'
+        clover 'org.openclover:clover:5.1.1'
+    }
+
+OpenClover integrates with builds through its Ant tasks. Gradle is removing its own Ant integration, so the plugin
+brings its own Ant and runs the OpenClover tasks in a separate Java process, using the JVM of the project's Java
+toolchain. That process compiles the instrumented code with the project's own Groovy, not the Groovy inside Gradle.
+The plugin uses Ant 1.10.18 unless you declare another version with the `cloverAnt` configuration:
+
+    dependencies {
+        cloverAnt 'org.apache.ant:ant:1.10.18'
     }
 
 With the introduction of the OpenClover support the `licenseLocation` clover convention is
@@ -216,25 +230,25 @@ The Clover plugin defines the following convention properties in the `clover` cl
         // The syntax allows the following to occur as many times
         // as necessary to define each additional sourceSet.
         // From version 3.0.0 and later the configuration is
-        // requiring the Gradle 4.0 outputDir for each language
+        // requiring the classes directory of each language
         // in the sourceSet. If you have Java and Groovy sourceSets
         // you may need to specify each language in the sourceSet
         // separately.
         additionalSourceSet {
             srcDirs = sourceSets.generatedCode.java.srcDirs
-            classesDir = sourceSets.generatedCode.java.outputDir
+            classesDir = sourceSets.generatedCode.java.destinationDirectory.get().asFile
         }
         additionalSourceSet {
             srcDirs = sourceSets.generatedCode.groovy.srcDirs
-            classesDir = sourceSets.generatedCode.groovy.outputDir
+            classesDir = sourceSets.generatedCode.groovy.destinationDirectory.get().asFile
         }
         additionalTestSourceSet {
             srcDirs = sourceSets.integrationTest.java.srcDirs,
-            classesDir = sourceSets.integrationTest.java.outputDir
+            classesDir = sourceSets.integrationTest.java.destinationDirectory.get().asFile
         }
         additionalTestSourceSet {
             srcDirs = sourceSets.integrationTest.groovy.srcDirs,
-            classesDir = sourceSets.integrationTest.groovy.outputDir
+            classesDir = sourceSets.integrationTest.groovy.destinationDirectory.get().asFile
         }
 
         compiler {
@@ -384,3 +398,12 @@ withConfig(configuration) {
 
 The Clover plugin uses the following properties:
 * `-PcloverInstrumentedJar`: This property can be used to prepare a JAR or EAR for distributed code coverage. When using this property the instrumented classes are left in the `classes` directory so that the `jar` tasks will bundle them. The property causes the `jar` tasks to execute after the `test` tasks to ensure that the Clover instrumentation has happened. This property should be used with a separate test execution in a Continuous Integration environment because the JAR files will be created with Clover instrumented code which cannot be used in a production environment.
+
+## Testing the plugin against other OpenClover or Groovy versions
+
+The functional tests use OpenClover 5.1.1 and, where a sample declares Groovy, Groovy 5.0.5. To try other versions,
+for example an OpenClover snapshot installed with `mvn install` from an OpenClover checkout:
+
+    ./gradlew functionalTest -PopenCloverVersion=5.1.2-SNAPSHOT -PgroovyVersion=6.0.1
+
+A snapshot version of OpenClover is taken from the local Maven repository.
