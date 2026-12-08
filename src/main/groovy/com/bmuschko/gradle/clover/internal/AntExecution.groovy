@@ -75,6 +75,9 @@ final class AntExecution {
                 spec.classpath(classpath)
                 spec.mainClass.set(ANT_MAIN)
                 spec.workingDir = workDir
+                // Report generation uses AWT (PDF reports); headless, the JVM opens no window and on
+                // macOS takes no Dock icon or focus, and it needs no display on CI
+                spec.systemProperty('java.awt.headless', 'true')
                 List<String> args = ['-noinput', '-emacs', '-logger', 'org.apache.tools.ant.NoBannerLogger',
                                      '-buildfile', buildFile.absolutePath]
                 if (logger.isDebugEnabled()) {
