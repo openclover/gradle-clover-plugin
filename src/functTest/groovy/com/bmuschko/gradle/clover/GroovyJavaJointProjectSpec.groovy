@@ -43,6 +43,11 @@ class GroovyJavaJointProjectSpec extends AbstractFunctionalTestBase {
         coverage.project.metrics.@methods != '0'
         coverage.project.metrics.@coveredmethods == coverage.project.metrics.@methods
 
+        and: "the default arm of the switch expression (Car.groovy line 17) is instrumented and covered"
+        def defaultArm = coverage.project.package.file.find { it.@name == 'Car.groovy' }.line.find { it.@num == '17' }
+        defaultArm.size() == 1
+        (defaultArm.@count.text() as int) > 0
+
         and: "the tests of all three test directories are instrumented"
         coverage.testproject.package.file*.@name*.text().sort() == ['CarSpecTest.groovy', 'CarTest.groovy', 'EngineTest.java']
 

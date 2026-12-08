@@ -404,6 +404,6 @@ The Clover plugin uses the following properties:
 The functional tests use OpenClover 5.1.1 and, where a sample declares Groovy, Groovy 5.0.5. To try other versions,
 for example an OpenClover snapshot installed with `mvn install` from an OpenClover checkout:
 
-    ./gradlew functionalTest -PopenCloverVersion=5.1.2-SNAPSHOT -PgroovyVersion=6.0.1
+    ./gradlew functionalTest -PopenCloverVersion=5.2.0-SNAPSHOT -PgroovyVersion=6.0.1
 
 A snapshot version of OpenClover is taken from the local Maven repository.

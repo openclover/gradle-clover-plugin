@@ -7,4 +7,9 @@ class CarSpecTest {
     void newCarIsNotMoving() {
         assert !new Car().moving
     }
+
+    @Test
+    void anyOtherSpeedIsDriving() {
+        assert new Car().describe(50) == 'driving'
+    }
 }
