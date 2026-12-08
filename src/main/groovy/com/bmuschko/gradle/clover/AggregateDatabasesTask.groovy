@@ -3,77 +3,64 @@ package com.bmuschko.gradle.clover
 import javax.inject.Inject
 
 import org.gradle.api.DefaultTask
-import org.gradle.api.file.FileCollection
-import org.gradle.api.internal.project.IsolatedAntBuilder
+import org.gradle.api.file.ConfigurableFileCollection
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.logging.LogLevel
+import org.gradle.api.provider.Property
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Classpath
-import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFiles
-import org.gradle.api.tasks.Internal
+import org.gradle.api.tasks.Nested
+import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
-import org.gradle.api.tasks.testing.Test
+import org.gradle.jvm.toolchain.JavaLauncher
+import org.gradle.process.ExecOperations
+
+import com.bmuschko.gradle.clover.internal.AntExecution
 
 @CacheableTask
-class AggregateDatabasesTask extends DefaultTask {
+abstract class AggregateDatabasesTask extends DefaultTask {
     /**
-     * Classpath containing Clover Ant tasks.
+     * Ant and OpenClover, the classpath of the Ant process.
      */
     @Classpath
-    FileCollection cloverClasspath
-
-    /**
-     * The location to write the Clover coverage database resulting from the merge.
-     */
-    @Input
-    String initString
+    abstract ConfigurableFileCollection getAntClasspath()
 
     @InputFiles
     @PathSensitive(PathSensitivity.RELATIVE)
-    FileCollection cloverDbFiles = project.files()
+    abstract ConfigurableFileCollection getCloverDbFiles()
 
+    /**
+     * The Clover coverage database resulting from the merge.
+     */
     @OutputFile
-    File getAggregationFile() {
-        new File(project.buildDir, getInitString())
-    }
+    abstract RegularFileProperty getAggregationFile()
 
-    void aggregate(Test testTask) {
-        dependsOn(testTask)
-        cloverDbFiles.from(testTask.ext.cloverDatabaseFile)
-    }
-    
+    /**
+     * The JVM that runs Ant.
+     */
+    @Nested @Optional
+    abstract Property<JavaLauncher> getJavaLauncher()
+
     @Inject
-    IsolatedAntBuilder getAntBuilder() {
-        throw new UnsupportedOperationException();
-    }
+    abstract ExecOperations getExecOperations()
 
     @TaskAction
     void aggregateDatabases() {
-        if (existsAtLeastOneCloverDbFile(cloverDbFiles)) {
-            antBuilder.withClasspath(getCloverClasspath().files).execute {
-                CloverUtils.injectCloverClasspath(ant.getBuilder(), getCloverClasspath().files)
-                CloverUtils.loadCloverlib(ant.getBuilder())
-                
-                ant.'clover-merge'(initString: aggregationFile.canonicalPath) {
-                    cloverDbFiles.each { cloverDbFile ->
-                        if (cloverDbFile.exists()) {
-                            ant.cloverDb(initString: cloverDbFile.canonicalPath)
-                        }
+        List<File> existing = getCloverDbFiles().files.findAll { File cloverDbFile -> cloverDbFile.exists() } as List<File>
+        if (existing) {
+            File aggregationFile = getAggregationFile().get().asFile
+            AntExecution.run(getExecOperations(), getAntClasspath().files, getJavaLauncher().getOrNull(), getTemporaryDir(),
+                'clover-merge', logger, LogLevel.INFO) { xml ->
+                xml.'clover-merge'(initString: aggregationFile.canonicalPath) {
+                    existing.each { File cloverDbFile ->
+                        xml.cloverDb(initString: cloverDbFile.canonicalPath)
                     }
                 }
             }
         }
-    }
-
-    /**
-     * Checks if at least one Clover database file exists.
-     *
-     * @param cloverDbFiles Clover database files
-     * @return Flag
-     */
-    private static boolean existsAtLeastOneCloverDbFile(FileCollection cloverDbFiles) {
-         cloverDbFiles.findAll { cloverDbFile -> cloverDbFile.exists() }.size() > 0
     }
 }

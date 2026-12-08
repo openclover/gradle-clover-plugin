@@ -10,9 +10,9 @@ import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 
-import java.util.concurrent.Callable
+import javax.inject.Inject
 
-import org.gradle.api.file.FileCollection
+import org.gradle.api.file.ConfigurableFileCollection
 
 import groovy.transform.CompileStatic
 
@@ -23,7 +23,7 @@ class CloverSourceSet {
 
     String name
 
-    @InputFiles @PathSensitive(PathSensitivity.RELATIVE) Collection<File> srcDirs = new HashSet<File>()
+    @InputFiles @PathSensitive(PathSensitivity.RELATIVE) Collection<File> srcDirs = new LinkedHashSet<File>()
 
     @Internal File classesDir
     void setClassesDir(File classesDir) {
@@ -49,20 +49,16 @@ class CloverSourceSet {
         this.groovy = groovy
     }
 
-    private transient Callable<FileCollection> classpathProvider
+    private final ConfigurableFileCollection compileClasspath
 
-    @Internal
-    Callable<FileCollection> getClasspathProvider() {
-        return classpathProvider
-    }
-
-    void setClasspathProvider(Callable<FileCollection> classpathProvider) {
-        this.classpathProvider = classpathProvider
+    @Inject
+    CloverSourceSet(ObjectFactory objects) {
+        compileClasspath = objects.fileCollection()
     }
 
     @InputFiles @PathSensitive(PathSensitivity.RELATIVE)
-    FileCollection getCompileClasspath() {
-        return classpathProvider.call()
+    ConfigurableFileCollection getCompileClasspath() {
+        return compileClasspath
     }
 
     @Internal

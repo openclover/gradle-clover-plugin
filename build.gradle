@@ -1,14 +1,17 @@
 plugins {
     id 'groovy'
     id 'java-gradle-plugin'
-    id 'com.gradle.plugin-publish' version "1.2.2"
+    id 'com.gradle.plugin-publish' version "2.0.0"
     id 'maven-publish'
     id 'idea'
     id 'eclipse'
-    id 'org.ajoberstar.git-publish' version '4.2.2'
+    id 'org.ajoberstar.git-publish' version '5.1.2'
 }
 
 group = 'com.bmuschko'
+
+// Gradle 9 requires Java 17 or later, so that is the bytecode level to target.
+ext.compatibilityVersion = 17
 
 gradlePlugin {
     website = "https://github.com/bmuschko/gradle-clover-plugin"
@@ -38,14 +41,17 @@ apply from: "gradle/documentation.gradle"
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+    options.release = compatibilityVersion
 }
 
 tasks.withType(GroovyCompile).configureEach {
     groovyOptions.encoding = 'UTF-8'
     options.encoding = 'UTF-8'
+    options.release = compatibilityVersion
 }
 
 tasks.withType(Test).configureEach {
+    useJUnitPlatform()
     testLogging {
         events 'started', 'passed', 'failed', 'skipped'
     }
@@ -57,27 +63,20 @@ repositories {
 
 dependencies {
     implementation localGroovy()
-    implementation gradleApi()
-    testImplementation gradleTestKit()
 
     implementation 'com.fasterxml.jackson.core:jackson-databind:2.17.2'
 
+    testImplementation gradleTestKit()
     testImplementation 'junit:junit:4.13.2'
-    testRuntimeOnly 'junit:junit:4.13.2'
-    testImplementation 'commons-io:commons-io:2.5'
-    testRuntimeOnly 'commons-io:commons-io:2.16.1'
-    testImplementation('org.spockframework:spock-core:2.3-groovy-3.0') {
-        exclude group: 'org.codehaus.groovy'
+    testImplementation 'commons-io:commons-io:2.16.1'
+    testImplementation platform('org.spockframework:spock-bom:2.3-groovy-4.0')
+    testImplementation('org.spockframework:spock-core') {
+        exclude group: 'org.apache.groovy'
     }
-    testRuntimeOnly('org.spockframework:spock-core:2.3-groovy-3.0') {
-        exclude group: 'org.codehaus.groovy'
+    testImplementation('org.spockframework:spock-junit4') {
+        exclude group: 'org.apache.groovy'
     }
-}
-
-ext.compatibilityVersion = '1.8'
-java {
-    sourceCompatibility = compatibilityVersion
-    targetCompatibility = compatibilityVersion
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 // Only add changing data to the manifest when publishing
@@ -96,20 +95,8 @@ gradle.taskGraph.whenReady { graph ->
 }
 
 idea.project {
-    jdkName = '1.8'
+    jdkName = "$compatibilityVersion"
     languageLevel = compatibilityVersion
-
-    ipr.withXml { provider ->
-        def node = provider.asNode()
-
-        // Use GIT
-        def vcsConfig = node.component.find { it.'@name' == 'VcsDirectoryMappings' }
-        vcsConfig.mapping[0].'@vcs' = 'Git'
-
-        // Set Gradle home
-        def gradleSettings = node.appendNode('component', [name: 'GradleSettings'])
-        gradleSettings.appendNode('option', [name: 'SDK_HOME', value: gradle.gradleHomeDir])
-    }
 }
 
 eclipse {

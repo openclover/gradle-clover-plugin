@@ -16,6 +16,7 @@
 package com.bmuschko.gradle.clover
 
 import spock.lang.Unroll
+import groovy.xml.XmlSlurper
 
 class JavaProjectSpec extends AbstractFunctionalTestBase {
 

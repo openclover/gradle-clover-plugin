@@ -17,6 +17,7 @@ package com.bmuschko.gradle.clover
 
 import org.gradle.testkit.runner.BuildResult
 import spock.lang.Unroll
+import groovy.xml.XmlSlurper
 
 class GroovyProjectCompileConfigSpec extends AbstractFunctionalTestBase {
 

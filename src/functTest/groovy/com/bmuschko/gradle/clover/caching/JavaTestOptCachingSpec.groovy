@@ -17,6 +17,7 @@ package com.bmuschko.gradle.clover.caching
 
 import com.bmuschko.gradle.clover.AbstractFunctionalTestBase
 import spock.lang.Unroll
+import groovy.xml.XmlSlurper
 
 class JavaTestOptCachingSpec extends AbstractCachingFunctionalSpec {
 

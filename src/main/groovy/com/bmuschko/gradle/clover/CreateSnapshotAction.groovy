@@ -19,15 +19,14 @@ import javax.inject.Inject
 
 import org.gradle.api.Action
 import org.gradle.api.Task
-import org.gradle.api.file.FileCollection
-import org.gradle.api.internal.project.IsolatedAntBuilder
-import org.gradle.api.tasks.Classpath
-import org.gradle.api.tasks.Input
-import org.gradle.api.tasks.InputDirectory
-import org.gradle.api.tasks.Internal
-import org.gradle.api.tasks.OutputFile
+import org.gradle.api.file.ConfigurableFileCollection
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.logging.LogLevel
+import org.gradle.api.provider.Property
+import org.gradle.jvm.toolchain.JavaLauncher
+import org.gradle.process.ExecOperations
 
-import groovy.util.logging.Slf4j
+import com.bmuschko.gradle.clover.internal.AntExecution
 
 /**
  * Create code coverage snapshot action.
@@ -37,36 +36,37 @@ import groovy.util.logging.Slf4j
  * @see OptimizeTestSetAction
  * @author Daniel Gredler
  */
-@Slf4j
-class CreateSnapshotAction implements Action<Task> {
-    @Input String initString
-    @Input boolean optimizeTests
-    @Classpath FileCollection cloverClasspath
-    @Internal File buildDir
-    @OutputFile File snapshotFile
-    
+abstract class CreateSnapshotAction implements Action<Task> {
+    abstract Property<Boolean> getOptimizeTests()
+
+    /**
+     * The test task's copy of the Clover database.
+     */
+    abstract RegularFileProperty getCloverDatabaseFile()
+
+    abstract RegularFileProperty getSnapshotFile()
+
+    abstract ConfigurableFileCollection getAntClasspath()
+
+    abstract Property<JavaLauncher> getJavaLauncher()
+
     @Inject
-    IsolatedAntBuilder getAntBuilder() {
-        throw new UnsupportedOperationException();
-    }
+    abstract ExecOperations getExecOperations()
 
     @Override
     void execute(Task task) {
-        createSnapshot()
-    }
+        if (getOptimizeTests().get()) {
+            task.logger.info 'Creating Clover snapshot.'
 
-    void createSnapshot() {
-        if (getOptimizeTests()) {
-            log.info 'Creating Clover snapshot.'
-
-            antBuilder.withClasspath(getCloverClasspath().files).execute {
-                CloverUtils.injectCloverClasspath(ant.getBuilder(), getCloverClasspath().files)
-                CloverUtils.loadCloverlib(ant.getBuilder())
-
-                ant."clover-snapshot"(initString: "${getBuildDir()}/${getInitString()}", file: getSnapshotFile())
+            File snapshotFile = getSnapshotFile().get().asFile
+            snapshotFile.parentFile.mkdirs()
+            File databaseFile = getCloverDatabaseFile().get().asFile
+            AntExecution.run(getExecOperations(), getAntClasspath().files, getJavaLauncher().getOrNull(), task.temporaryDir,
+                'clover-snapshot', task.logger, LogLevel.INFO) { xml ->
+                xml.'clover-snapshot'(initString: databaseFile.absolutePath, file: snapshotFile.absolutePath)
             }
 
-            log.info 'Finished creating Clover snapshot.'
+            task.logger.info 'Finished creating Clover snapshot.'
         }
     }
 }

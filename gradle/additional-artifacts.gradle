@@ -4,11 +4,7 @@ java {
     withSourcesJar()
 }
 
-task groovydocJar(type: Jar, dependsOn: groovydoc) {
-    classifier 'groovydoc'
-    from groovydoc.destinationDir
-}
-
-artifacts {
-    archives groovydocJar
+tasks.register('groovydocJar', Jar) {
+    archiveClassifier = 'groovydoc'
+    from tasks.named('groovydoc')
 }

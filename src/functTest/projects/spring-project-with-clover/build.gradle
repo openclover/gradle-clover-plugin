@@ -1,20 +1,20 @@
 plugins {
     id 'com.bmuschko.clover'
     id 'java'
-    id 'org.springframework.boot' version '2.0.9.RELEASE'
-    id "io.spring.dependency-management" version "1.0.11.RELEASE"
 }
 
 apply from: '../deps.gradle'
 
 version = '1.0'
-sourceCompatibility = '1.8'
+java { sourceCompatibility = JavaVersion.VERSION_1_8 }
 
 repositories {
     mavenCentral()
 }
 
 dependencies {
+	// The Spring Boot Gradle plugin of this Spring Boot line does not run on Gradle 9; its BOM is all this needs
+	implementation platform('org.springframework.boot:spring-boot-dependencies:2.7.18')
 	implementation('org.springframework.boot:spring-boot-starter-security')
 	implementation('org.springframework.boot:spring-boot-starter-web')
 	testImplementation('org.springframework.boot:spring-boot-starter-test')
@@ -46,7 +46,7 @@ clover {
         pdf = true
         xml = true
         
-        testResultsDir = project.tasks.getByName('test').reports.junitXml.destination
+        testResultsDir = project.tasks.getByName('test').reports.junitXml.outputLocation.get().asFile
         testResultsInclude = 'TEST-*.xml'
     }
 }

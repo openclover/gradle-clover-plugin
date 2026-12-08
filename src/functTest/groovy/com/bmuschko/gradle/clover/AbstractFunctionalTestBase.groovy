@@ -102,7 +102,12 @@ abstract class AbstractFunctionalTestBase extends Specification {
 
     protected GradleRunner createAndConfigureGradleRunner(String... arguments) {
         // Provide the buildDir as a property to process in deps.gradle
-        def args = ['--stacktrace', "-PtestBuildDir=$buildDir".toString(), '--init-script', "$initScript".toString()]
+        // Failing on deprecation warnings keeps the plugin ready for the next major Gradle version
+        def args = ['--stacktrace', '--warning-mode', 'fail', "-PtestBuildDir=$buildDir".toString(), '--init-script', "$initScript".toString()]
+        String openCloverVersion = System.getProperty('openCloverVersion')
+        if (openCloverVersion) {
+            args << "-PopenCloverVersion=$openCloverVersion".toString()
+        }
         if (arguments) {
             args.addAll(arguments)
         }

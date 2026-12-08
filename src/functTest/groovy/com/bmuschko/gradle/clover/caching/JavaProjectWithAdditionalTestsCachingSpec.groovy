@@ -2,6 +2,7 @@ package com.bmuschko.gradle.clover.caching
 
 import org.gradle.testkit.runner.BuildResult
 import spock.lang.Unroll
+import groovy.xml.XmlSlurper
 
 
 class JavaProjectWithAdditionalTestsCachingSpec extends AbstractCachingFunctionalSpec {

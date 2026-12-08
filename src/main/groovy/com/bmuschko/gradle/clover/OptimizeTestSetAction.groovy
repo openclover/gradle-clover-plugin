@@ -19,75 +19,119 @@ import javax.inject.Inject
 
 import org.gradle.api.Action
 import org.gradle.api.Task
-import org.gradle.api.file.FileCollection
+import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.FileTreeElement
-import org.gradle.api.internal.project.IsolatedAntBuilder
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.logging.LogLevel
+import org.gradle.api.provider.ListProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.provider.Provider
 import org.gradle.api.specs.Spec
-import org.gradle.api.tasks.Classpath
-import org.gradle.api.tasks.Input
-import org.gradle.api.tasks.InputFile
-import org.gradle.api.tasks.Internal
-import org.gradle.api.tasks.Optional
+import org.gradle.jvm.toolchain.JavaLauncher
+import org.gradle.process.ExecOperations
 
-import groovy.util.logging.Slf4j
+import com.bmuschko.gradle.clover.internal.AntExecution
+import com.bmuschko.gradle.clover.internal.TestOptimizationService
 
 /**
  * Action which optimizes the test set, based on information collected by Clover about previous test runs.
+ *
+ * <p>The action runs before the tests. It asks OpenClover which test sources are affected by changes
+ * since the snapshot, and records the matching class files in the {@link TestOptimizationService}.
+ * The test task's {@link #getIncludeSpec() include spec} then reads them from there.</p>
  *
  * @see https://confluence.atlassian.com/display/CLOVER/About+Test+Optimization
  * @see https://confluence.atlassian.com/display/CLOVER/Test+Optimization+Quick+Start+Guide
  * @see CreateSnapshotAction
  * @author Daniel Gredler
  */
-@Slf4j
-class OptimizeTestSetAction implements Action<Task>, Spec<FileTreeElement> {
-    @Input String initString
-    @Input boolean optimizeTests
-    @Classpath FileCollection cloverClasspath
-    @Optional @InputFile File snapshotFile
-    @Internal File buildDir
-    @Input List<CloverSourceSet> testSourceSets
-    
-    @Internal Set<String> includes
-    
+abstract class OptimizeTestSetAction implements Action<Task> {
+    abstract Property<Boolean> getOptimizeTests()
+
+    abstract RegularFileProperty getSnapshotFile()
+
+    /**
+     * The test task's copy of the Clover database.
+     */
+    abstract RegularFileProperty getCloverDatabaseFile()
+
+    abstract ConfigurableFileCollection getAntClasspath()
+
+    abstract ListProperty<File> getTestSourceDirs()
+
+    abstract Property<JavaLauncher> getJavaLauncher()
+
+    abstract Property<TestOptimizationService> getService()
+
+    @Inject
+    abstract ExecOperations getExecOperations()
+
     @Override
     void execute(Task task) {
-        initIncludes(task)
-    }
+        TestOptimizationService service = getService().get()
+        service.clear(task.path)
 
-    void initIncludes(Task task) {
-        if (getOptimizeTests() && getSnapshotFile() != null && getSnapshotFile().exists()) {
-            log.info 'Optimizing test set.'
+        File snapshotFile = getSnapshotFile().getAsFile().getOrNull()
+        if (!getOptimizeTests().get() || snapshotFile == null || !snapshotFile.exists()) {
+            return
+        }
 
-            // This cannot use the isolated classloader and I am giving up on it.
-            AntBuilder ant = new AntBuilder()
-            ant.taskdef(resource: 'cloverlib.xml', classpath: getCloverClasspath().asPath)
-            ant.property(name: 'clover.initstring', value: "${getBuildDir()}/${getInitString()}")
-            List<File> testSrcDirs = CloverSourceSetUtils.getValidSourceDirs(getTestSourceSets())
-            def testset = ant."clover-optimized-testset"(snapshotFile: getSnapshotFile(), debug: true) {
-                testSrcDirs.each { testSrcDir ->
-                    ant.fileset(dir: testSrcDir)
+        task.logger.info 'Optimizing test set.'
+        List<File> testSrcDirs = getTestSourceDirs().get().findAll { it.exists() }
+        File resultFile = new File(task.temporaryDir, 'clover-optimized-testset.txt')
+        resultFile.delete()
+
+        AntExecution.run(getExecOperations(), getAntClasspath().files, getJavaLauncher().getOrNull(), task.temporaryDir,
+            'clover-optimize', task.logger, LogLevel.LIFECYCLE) { xml ->
+            xml.property(name: 'clover.initstring', value: getCloverDatabaseFile().get().asFile.absolutePath)
+            // The optimized test set is a resource collection; list it with paths relative to the source directories
+            xml.pathconvert(property: 'clover.optimized.testset', pathsep: '${line.separator}', dirsep: '/') {
+                xml.'clover-optimized-testset'(snapshotFile: snapshotFile.absolutePath, debug: true) {
+                    testSrcDirs.each { File testSrcDir ->
+                        xml.fileset(dir: testSrcDir.absolutePath)
+                    }
+                }
+                testSrcDirs.each { File testSrcDir ->
+                    xml.map(from: testSrcDir.absolutePath + File.separator, to: '')
                 }
             }
-
-            // The Clover optimizer operates in terms of source files (*.java, *.groovy), but Gradle's test config operates in terms of classes (*.class)
-            includes = testset.collect { fileResource ->
-                fileResource.name.replace('.java', '.class').replace('.groovy', '.class')
-            }
-
-            log.info 'Finished optimizing test set.'
+            xml.echo(file: resultFile.absolutePath, message: '${clover.optimized.testset}', encoding: 'UTF-8')
         }
+
+        // The Clover optimizer operates in terms of source files (*.java, *.groovy), but Gradle's test config operates in terms of classes (*.class)
+        Set<String> includes = resultFile.readLines('UTF-8').findAll { it.trim() }.collect { String source ->
+            source.trim().replaceAll(/\.(java|groovy)$/, '.class')
+        } as Set<String>
+        service.setIncludes(task.path, includes)
+
+        task.logger.info 'Finished optimizing test set.'
     }
 
-    @Override
-    boolean isSatisfiedBy(FileTreeElement element) {
-        if (includes != null && !element.directory) {
-            def match = includes.find {
-                element.file.path.endsWith(it)
+    /**
+     * The spec to add to the test task's includes. It accepts every class file until this action has run
+     * in the current build, so that Gradle sees the full set of test classes when it checks the task's inputs.
+     */
+    Spec<FileTreeElement> getIncludeSpec(String taskPath) {
+        new OptimizedTestSetSpec(getService(), taskPath)
+    }
+
+    static class OptimizedTestSetSpec implements Spec<FileTreeElement> {
+        private final Provider<TestOptimizationService> service
+        private final String taskPath
+
+        OptimizedTestSetSpec(Provider<TestOptimizationService> service, String taskPath) {
+            this.service = service
+            this.taskPath = taskPath
+        }
+
+        @Override
+        boolean isSatisfiedBy(FileTreeElement element) {
+            Set<String> includes = service.get().getIncludes(taskPath)
+            if (includes == null || element.directory) {
+                return true
             }
-            return match != null
-        } else {
-            return true
+            String path = element.path
+            includes.any { String include -> path.endsWith(include) }
         }
     }
 }

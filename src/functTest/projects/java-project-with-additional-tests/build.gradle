@@ -27,15 +27,10 @@ processIntegTestResources {
     duplicatesStrategy = 'exclude'
 }
 
-import org.gradle.util.GradleVersion
-
 task integrationTest(type: Test, dependsOn: test) {
     description = 'Runs the integration tests.'
     group = 'verification'
-    if (GradleVersion.version('4.0') >= GradleVersion.current())
-        testClassesDir = sourceSets.integTest.output.classesDir
-    else
-        testClassesDirs = sourceSets.integTest.output.classesDirs
+    testClassesDirs = sourceSets.integTest.output.classesDirs
     classpath = sourceSets.integTest.runtimeClasspath
 }
 
@@ -50,7 +45,7 @@ tasks.withType(GroovyCompile) {
     options.encoding = 'UTF-8'
 }
 
-sourceCompatibility = '1.8'
+java { sourceCompatibility = JavaVersion.VERSION_1_8 }
 
 // Need to wire the instrumentation task to the compile task when
 // using the additional tests facility because we loose visibility
@@ -64,10 +59,7 @@ afterEvaluate {
 clover {
     additionalTestSourceSet {
         srcDirs = sourceSets.integTest.java.srcDirs
-        if (GradleVersion.version('4.0') >= GradleVersion.current())
-            classesDir = sourceSets.integTest.output.classesDir
-        else
-            classesDir = sourceSets.integTest.java.outputDir
+        classesDir = sourceSets.integTest.java.destinationDirectory.get().asFile
     }
 
     compiler {

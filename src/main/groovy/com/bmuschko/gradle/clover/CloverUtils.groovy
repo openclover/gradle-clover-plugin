@@ -4,9 +4,9 @@ import org.gradle.api.Project
 import org.gradle.api.Task
 import org.gradle.api.file.FileCollection
 import org.gradle.api.plugins.GroovyPlugin
-import org.gradle.api.tasks.testing.Test
-
-import com.bmuschko.gradle.clover.internal.AntResourceWorkaround
+import org.gradle.api.plugins.JavaPluginExtension
+import org.gradle.api.tasks.SourceSetContainer
+import org.gradle.api.tasks.compile.GroovyCompile
 
 import groovy.transform.CompileStatic
 
@@ -50,43 +50,44 @@ class CloverUtils {
     }
 
     @CompileStatic
-    static FileCollection getInstrumentationClasspath(Project project, Test testTask) {
-        FileCollection originalClasspath = testTask.getExtensions().getExtraProperties().get('originalClasspath') as FileCollection
+    static FileCollection getInstrumentationClasspath(Project project, FileCollection originalClasspath) {
         originalClasspath.filter { File file -> !file.directory } + project.configurations.getByName(CloverPlugin.CONFIGURATION_NAME)
     }
 
+    @CompileStatic
     static FileCollection getGroovyClasspath(Project project) {
         // We use the test sourceSet to derive the GroovyCompile built-in task name
         // and from there extract the correct GroovyClasspath. This is more closely
         // matched to the built-in Groovy compiler and still supports a build dependency.
-        def taskName = project.sourceSets.test.getCompileTaskName('groovy')
-        def task = project.tasks.findByName(taskName)
+        SourceSetContainer sourceSets = project.extensions.getByType(SourceSetContainer)
+        def task = project.tasks.findByName(sourceSets.getByName('test').getCompileTaskName('groovy'))
         if (task == null) {
             // Fall back to main source set to get this. We should have this
             // or the test source set using Groovy if this method is called.
-            taskName = project.sourceSets.main.getCompileTaskName('groovy')
-            task = project.tasks.findByName(taskName)
+            task = project.tasks.findByName(sourceSets.getByName('main').getCompileTaskName('groovy'))
         }
-        if (task == null) {
+        if (!(task instanceof GroovyCompile)) {
             return project.configurations.getByName(CloverPlugin.CONFIGURATION_NAME)
         }
-        task.getGroovyClasspath() + project.configurations.getByName(CloverPlugin.CONFIGURATION_NAME)
+        ((GroovyCompile) task).groovyClasspath + project.configurations.getByName(CloverPlugin.CONFIGURATION_NAME)
     }
 
+    @CompileStatic
     static String getSourceCompatibility(Project project, CloverPluginConvention cloverPluginConvention) {
         if (cloverPluginConvention.compiler.sourceCompatibility) {
             return cloverPluginConvention.compiler.sourceCompatibility
         }
 
-        return project.sourceCompatibility?.toString()
+        return project.extensions.findByType(JavaPluginExtension)?.sourceCompatibility?.toString()
     }
 
+    @CompileStatic
     static String getTargetCompatibility(Project project, CloverPluginConvention cloverPluginConvention) {
         if (cloverPluginConvention.compiler.targetCompatibility) {
             return cloverPluginConvention.compiler.targetCompatibility
         }
 
-        return project.targetCompatibility?.toString()
+        return project.extensions.findByType(JavaPluginExtension)?.targetCompatibility?.toString()
     }
 
     /**
@@ -145,22 +146,5 @@ class CloverUtils {
         }
 
         []
-    }
-
-    static void injectCloverClasspath(Object antBuilder, Set<File> files) {
-        // Inject the Clover JAR into the Ant classloader to effectively
-        // enable it for the CloverCompilerAdapter issue #125
-        URLClassLoader antClassLoader = antBuilder.getProject().getClass().getClassLoader()
-        def currentUrls = antClassLoader.getURLs() as List
-        for (File file : files) {
-            def url = file.toURI().toURL()
-            if (!currentUrls.contains(url)) {
-                antClassLoader.addURL(url)
-            }
-        }
-    }
-    
-    static void loadCloverlib(Object antBuilder) {
-        new AntResourceWorkaround(antBuilder).taskdef('cloverlib.xml')
     }
 }

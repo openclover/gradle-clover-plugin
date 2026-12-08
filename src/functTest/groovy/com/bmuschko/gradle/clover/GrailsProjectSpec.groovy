@@ -17,6 +17,7 @@ package com.bmuschko.gradle.clover
 
 import spock.lang.Ignore
 import spock.lang.Unroll
+import groovy.xml.XmlSlurper
 
 @Ignore // Ignore for now until I figure out if Grails is ready for Gradle 5.x
 class GrailsProjectSpec extends AbstractFunctionalTestBase {

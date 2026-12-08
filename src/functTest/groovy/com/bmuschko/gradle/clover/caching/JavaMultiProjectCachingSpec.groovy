@@ -16,6 +16,7 @@
 package com.bmuschko.gradle.clover.caching
 
 import spock.lang.Unroll
+import groovy.xml.XmlSlurper
 
 class JavaMultiProjectCachingSpec extends AbstractCachingFunctionalSpec {
 
@@ -38,8 +39,10 @@ class JavaMultiProjectCachingSpec extends AbstractCachingFunctionalSpec {
         when: "there are changes to the configuration"
         file('build.gradle') << """
             subprojects {
-                clover {
-                    excludes = ["foo"]
+                pluginManager.withPlugin('com.bmuschko.clover') {
+                    clover {
+                        excludes = ["foo"]
+                    }
                 }
             }
         """

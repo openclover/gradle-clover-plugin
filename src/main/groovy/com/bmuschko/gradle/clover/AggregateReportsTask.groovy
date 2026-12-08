@@ -15,8 +15,9 @@
  */
 package com.bmuschko.gradle.clover
 
-import org.gradle.api.file.RegularFile
-import org.gradle.api.provider.Provider
+import org.gradle.api.file.ConfigurableFileCollection
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.Property
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFiles
@@ -32,38 +33,43 @@ import org.gradle.api.tasks.PathSensitivity
  * @author Benjamin Muschko
  */
 @CacheableTask
-class AggregateReportsTask extends CloverReportTask {
-    @Internal
-    List<File> subprojectBuildDirs
+abstract class AggregateReportsTask extends CloverReportTask {
     @Optional
     @Input
-    String filter
+    abstract Property<String> getFilter()
     @Optional
     @Input
-    String testResultsDir
+    abstract Property<String> getTestResultsDir()
     @Optional
     @Input
-    String testResultsInclude
+    abstract Property<String> getTestResultsInclude()
+
+    /**
+     * The Clover databases of the subprojects.
+     */
+    @InputFiles @PathSensitive(PathSensitivity.RELATIVE)
+    abstract ConfigurableFileCollection getDatabasesToMerge()
+
+    @OutputFile
+    abstract RegularFileProperty getMergedCloverDatabaseFile()
 
     @Override
-    void generateCodeCoverage(def ant) {
-        aggregateReports(ant)
-    }
-
-    private void aggregateReports(def ant) {
+    void generateCodeCoverage() {
         logger.info 'Starting to aggregate Clover code coverage reports.'
 
-        mergeSubprojectCloverDatabases(ant)
-        writeReports(ant, getFilter(), getTestResultsDir(), getTestResultsInclude())
+        runAnt('clover-aggregate-reports') { xml ->
+            mergeSubprojectCloverDatabases(xml)
+            writeReports(xml, getFilter().getOrNull(), getTestResultsDir().getOrNull(), getTestResultsInclude().getOrNull())
+        }
 
         logger.info 'Finished aggregating Clover code coverage reports.'
     }
 
-    private void mergeSubprojectCloverDatabases(def ant) {
-        ant.'clover-merge'(initString: "${databasePath}") {
-            databasesToMerge.each { File cloverDb ->
+    protected void mergeSubprojectCloverDatabases(def xml) {
+        xml.'clover-merge'(initString: databasePath) {
+            getDatabasesToMerge().files.each { File cloverDb ->
                 if(cloverDb.exists()) {
-                    ant.cloverDb(initString: cloverDb.canonicalPath)
+                    xml.cloverDb(initString: cloverDb.canonicalPath)
                 }
                 else {
                     logger.debug "Unable to find Clover DB file $cloverDb; subproject may not have any tests."
@@ -72,20 +78,9 @@ class AggregateReportsTask extends CloverReportTask {
         }
     }
 
-    @InputFiles @PathSensitive(PathSensitivity.RELATIVE)
-    Set<File> getDatabasesToMerge() {
-        def databasesToMerge = getSubprojectBuildDirs().collect { dir -> new File(dir, getInitString()) } as Set
-        return databasesToMerge
-    }
-
-    @OutputFile
-    Provider<RegularFile> getMergedCloverDatabaseFile() {
-        return project.layout.buildDirectory.file("${getInitString()}-all")
-    }
-
     @Override
     @Internal
     File getDatabaseFile() {
-        return mergedCloverDatabaseFile.get().asFile
+        return getMergedCloverDatabaseFile().get().asFile
     }
 }

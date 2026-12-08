@@ -9,17 +9,16 @@ repositories {
     mavenCentral()
 }
 
-import org.gradle.util.GradleVersion
-
-boolean isGradle6OrLess = GradleVersion.version('7.0') > GradleVersion.current()
-def spockVersion = isGradle6OrLess ? '1.0-groovy-2.4' : '2.0-groovy-3.0'
+def spockVersion = '2.3-groovy-4.0'
 
 test {
-    if (isGradle6OrLess) {
-        useJUnit()
-    } else {
-        useJUnitPlatform()
-    }
+    useJUnitPlatform()
+}
+
+dependencies {
+    // Gradle 9 no longer adds the JUnit Platform launcher itself
+    testImplementation platform('org.junit:junit-bom:5.9.3')
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 dependencies {
@@ -36,7 +35,7 @@ tasks.withType(GroovyCompile) {
     options.encoding = 'UTF-8'
 }
 
-sourceCompatibility = '1.8'
+java { sourceCompatibility = JavaVersion.VERSION_1_8 }
 
 clover {
     compiler {

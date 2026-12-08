@@ -13,11 +13,6 @@ dependencies {
     clover deps.clover
 }
 
-configurations {
-    customTestImplementation.extendsFrom testImplementation
-    customTestRuntimeOnly.extendsFrom testRuntimeOnly
-}
-
 sourceSets {
     customTest {
         compileClasspath += main.output
@@ -25,13 +20,13 @@ sourceSets {
     }
 }
 
-import org.gradle.util.GradleVersion
+configurations {
+    customTestImplementation.extendsFrom testImplementation
+    customTestRuntimeOnly.extendsFrom testRuntimeOnly
+}
 
 task customTest(type: Test) {
-    if (GradleVersion.version('4.0') >= GradleVersion.current())
-        testClassesDir = sourceSets.customTest.output.classesDir
-    else
-        testClassesDirs = sourceSets.customTest.output.classesDirs
+    testClassesDirs = sourceSets.customTest.output.classesDirs
     classpath = sourceSets.customTest.runtimeClasspath
 }
 
@@ -46,7 +41,7 @@ tasks.withType(GroovyCompile) {
     options.encoding = 'UTF-8'
 }
 
-sourceCompatibility = '1.8'
+java { sourceCompatibility = JavaVersion.VERSION_1_8 }
 
 clover {
     compiler {
