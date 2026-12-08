@@ -69,7 +69,7 @@ dependencies {
     testImplementation gradleTestKit()
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'commons-io:commons-io:2.16.1'
-    testImplementation platform('org.spockframework:spock-bom:2.3-groovy-4.0')
+    testImplementation platform('org.spockframework:spock-bom:2.5-groovy-4.0')
     testImplementation('org.spockframework:spock-core') {
         exclude group: 'org.apache.groovy'
     }

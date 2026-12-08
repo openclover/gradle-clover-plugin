@@ -1,12 +1,10 @@
 package com.bmuschko.gradle.clover.caching
 
-import spock.lang.Unroll
 import groovy.xml.XmlSlurper
-
 
 class JavaMultiTestTaskCachingSpec extends AbstractCachingFunctionalSpec {
 
-    @Unroll def "Build a Java multi-test-task project (with Gradle Version #gradle)"()
+    def "Build a Java multi-test-task project (with Gradle Version #gradle)"()
     {
         given: "a Java multi-test-task project"
         withProjectTemplate('java-multi-test-task-project')

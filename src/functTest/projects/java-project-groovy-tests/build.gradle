@@ -9,15 +9,14 @@ repositories {
     mavenCentral()
 }
 
-def spockVersion = '2.3-groovy-4.0'
+def spockVersion = '2.5-groovy-4.0'
 
 test {
     useJUnitPlatform()
 }
 
 dependencies {
-    // Gradle 9 no longer adds the JUnit Platform launcher itself
-    testImplementation platform('org.junit:junit-bom:5.9.3')
+    // Gradle 9 no longer adds the JUnit Platform launcher itself; Spock's JUnit BOM sets its version
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 

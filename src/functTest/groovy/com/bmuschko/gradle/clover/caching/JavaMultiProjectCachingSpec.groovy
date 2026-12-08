@@ -15,12 +15,11 @@
  */
 package com.bmuschko.gradle.clover.caching
 
-import spock.lang.Unroll
 import groovy.xml.XmlSlurper
 
 class JavaMultiProjectCachingSpec extends AbstractCachingFunctionalSpec {
 
-    @Unroll def "correctly caches a Java multi-project build (with Gradle Version #gradle)"() {
+    def "correctly caches a Java multi-project build (with Gradle Version #gradle)"() {
         given: "a Java multi-project"
         withProjectTemplate('java-multi-project')
         gradleVersion = gradle

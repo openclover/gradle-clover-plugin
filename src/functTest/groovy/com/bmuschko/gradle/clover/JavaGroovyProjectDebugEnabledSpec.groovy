@@ -15,11 +15,9 @@
  */
 package com.bmuschko.gradle.clover
 
-import spock.lang.Unroll
-
 class JavaGroovyProjectDebugEnabledSpec extends AbstractFunctionalTestBase {
 
-    @Unroll def "Build a Java and Groovy project with debug mode enabled (with Gradle Version #gradle)"()
+    def "Build a Java and Groovy project with debug mode enabled (with Gradle Version #gradle)"()
     {
         given: "a Java and Groovy project"
         projectName = 'java-groovy-project-debug-enabled'

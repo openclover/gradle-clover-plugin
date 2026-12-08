@@ -15,7 +15,6 @@
  */
 package com.bmuschko.gradle.clover
 
-import spock.lang.Unroll
 import groovy.xml.XmlSlurper
 
 /**
@@ -24,7 +23,7 @@ import groovy.xml.XmlSlurper
  */
 class GroovyJavaJointProjectSpec extends AbstractFunctionalTestBase {
 
-    @Unroll def "Build a Groovy project whose Groovy code uses its Java code (with Gradle Version #gradle)"()
+    def "Build a Groovy project whose Groovy code uses its Java code (with Gradle Version #gradle)"()
     {
         given: "a project with Java and Groovy main and test code, and two test directories"
         projectName = 'groovy-java-joint-project'

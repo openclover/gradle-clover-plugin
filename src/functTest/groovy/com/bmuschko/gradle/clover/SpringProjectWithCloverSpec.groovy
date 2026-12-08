@@ -15,11 +15,9 @@
  */
 package com.bmuschko.gradle.clover
 
-import spock.lang.Unroll
-
 class SpringProjectWithCloverSpec extends AbstractFunctionalTestBase {
 
-    @Unroll def "Build a Java Spring project with debug mode enabled (with Gradle Version #gradle)"()
+    def "Build a Java Spring project with debug mode enabled (with Gradle Version #gradle)"()
     {
         given: "a Java Spring project"
         projectName = 'spring-project-with-clover'

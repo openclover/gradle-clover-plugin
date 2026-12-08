@@ -16,12 +16,11 @@
 package com.bmuschko.gradle.clover
 
 import org.gradle.testkit.runner.BuildResult
-import spock.lang.Unroll
 import groovy.xml.XmlSlurper
 
 class GroovyProjectCompileConfigSpec extends AbstractFunctionalTestBase {
 
-    @Unroll def "Build a Groovy project using compile configuration (with Gradle Version #gradle)"()
+    def "Build a Groovy project using compile configuration (with Gradle Version #gradle)"()
     {
         given: "a Groovy project"
         projectName = 'groovy-project-compile-config'

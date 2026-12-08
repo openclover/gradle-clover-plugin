@@ -15,12 +15,11 @@
  */
 package com.bmuschko.gradle.clover
 
-import spock.lang.Unroll
 import groovy.xml.XmlSlurper
 
 class JavaTestOptSpec extends AbstractFunctionalTestBase {
 
-    @Unroll def "Build a Java project with test optimization enabled (with Gradle Version #gradle)"()
+    def "Build a Java project with test optimization enabled (with Gradle Version #gradle)"()
     {
         given: "a Java project with test optimization enabled"
         projectName = 'java-test-opt'

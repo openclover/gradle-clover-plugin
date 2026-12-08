@@ -16,10 +16,8 @@
 package com.bmuschko.gradle.clover
 
 import spock.lang.Specification
-import spock.lang.Unroll
 
 class FlushPolicySpec extends Specification {
-    @Unroll
     def "Convert String policy (#stringName) to Enum type (#enumType)"() {
         given: "A valid String policy name"
 

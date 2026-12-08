@@ -15,11 +15,9 @@
  */
 package com.bmuschko.gradle.clover
 
-import spock.lang.Unroll
-
 class JavaProjectLambdasSpec extends AbstractFunctionalTestBase {
 
-    @Unroll def "Build a Java project with lambdas (with Gradle Version #gradle)"()
+    def "Build a Java project with lambdas (with Gradle Version #gradle)"()
     {
         given: "a Java project with lambdas"
         projectName = 'java-project-lambdas'

@@ -15,12 +15,11 @@
  */
 package com.bmuschko.gradle.clover
 
-import spock.lang.Unroll
 import groovy.xml.XmlSlurper
 
 class JavaMultiTestTaskProjectSpec extends AbstractFunctionalTestBase {
 
-    @Unroll def "Build a Java multi-test-task project #scenario"()
+    def "Build a Java multi-test-task project #scenario"()
     {
         given: "a Java multi-test-task project"
         projectName = 'java-multi-test-task-project'

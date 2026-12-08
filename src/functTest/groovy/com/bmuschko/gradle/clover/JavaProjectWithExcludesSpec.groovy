@@ -15,7 +15,6 @@
  */
 package com.bmuschko.gradle.clover
 
-import spock.lang.Unroll
 import groovy.xml.XmlSlurper
 
 /**
@@ -24,7 +23,7 @@ import groovy.xml.XmlSlurper
  */
 class JavaProjectWithExcludesSpec extends AbstractFunctionalTestBase {
 
-    @Unroll def "Build a Java project that excludes files from instrumentation (with Gradle Version #gradle)"()
+    def "Build a Java project that excludes files from instrumentation (with Gradle Version #gradle)"()
     {
         given: "a Java project that excludes one main and one test class"
         projectName = 'java-project-with-excludes'

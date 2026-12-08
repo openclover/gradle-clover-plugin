@@ -15,8 +15,6 @@
  */
 package com.bmuschko.gradle.clover
 
-import spock.lang.Unroll
-
 class ConfigurationCacheSpec extends AbstractFunctionalTestBase {
 
     def cleanup() {
@@ -24,7 +22,7 @@ class ConfigurationCacheSpec extends AbstractFunctionalTestBase {
         new File(projectDir, '.clover').deleteDir()
     }
 
-    @Unroll def "Clover tasks work with the configuration cache for #project (with Gradle Version #gradle)"()
+    def "Clover tasks work with the configuration cache for #project (with Gradle Version #gradle)"()
     {
         given:
         projectName = project
