@@ -18,7 +18,7 @@ sourceSets {
 }
 
 dependencies {
-    implementation "org.apache.groovy:groovy:${findProperty('groovyVersion') ?: '5.0.5'}"
+    implementation "org.apache.groovy:groovy:${findProperty('groovyVersion') ?: '5.1.4'}"
     testImplementation deps.junit
     clover deps.clover
 }

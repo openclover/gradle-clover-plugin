@@ -33,6 +33,11 @@ abstract class AbstractFunctionalTestBase extends Specification {
         GRADLE_TEST_VERSIONS = System.getProperty('gradleTestingVersions', CURRENT_GRADLE).split(',').collect { it.trim() }
     }
 
+    /**
+     * The OpenClover the projects under test use; keep the default in step with deps.gradle.
+     */
+    protected static final String OPENCLOVER_VERSION = System.getProperty('openCloverVersion', '5.1.1')
+
     @Rule
     TemporaryFolder testBuildDir = new TemporaryFolder()
 
@@ -104,10 +109,11 @@ abstract class AbstractFunctionalTestBase extends Specification {
         // Provide the buildDir as a property to process in deps.gradle
         // Failing on deprecation warnings keeps the plugin ready for the next major Gradle version
         def args = ['--stacktrace', '--warning-mode', 'fail', "-PtestBuildDir=$buildDir".toString(), '--init-script', "$initScript".toString()]
-        // Optional versions for the projects under test, such as an OpenClover or Groovy snapshot
+        // Optional versions for the projects under test, such as an OpenClover or Groovy snapshot,
+        // unless the test sets one itself
         ['openCloverVersion', 'groovyVersion'].each { String name ->
             String value = System.getProperty(name)
-            if (value) {
+            if (value && !arguments.any { it.startsWith("-P$name=") }) {
                 args << "-P$name=$value".toString()
             }
         }

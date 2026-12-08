@@ -24,7 +24,8 @@ The plugin provides generation of code coverage reports using [OpenClover](http:
 
 # Gradle Compatibility Tested
 
-Built for and tested with OpenJDK JDK17, OpenClover 5.1.1.
+Built for and tested with OpenJDK JDK17, OpenClover 5.1.1, and projects on Groovy 4.0.33, 5.1.4 and 6.0.1.
+With Groovy 6, the default arm of a switch expression needs OpenClover 5.2 or later to be instrumented.
 
 | Gradle Version | Works |
 |:--------------:| :---: |
@@ -401,7 +402,8 @@ The Clover plugin uses the following properties:
 
 ## Testing the plugin against other OpenClover or Groovy versions
 
-The functional tests use OpenClover 5.1.1 and, where a sample declares Groovy, Groovy 5.0.5. To try other versions,
+The functional tests use OpenClover 5.1.1. The Groovy/Java sample runs on Groovy 4.0.33, 5.1.4 and 6.0.1, and
+`-PgroovyVersion` narrows it to one version. To try other versions,
 for example an OpenClover snapshot installed with `mvn install` from an OpenClover checkout:
 
     ./gradlew functionalTest -PopenCloverVersion=5.2.0-SNAPSHOT -PgroovyVersion=6.0.1

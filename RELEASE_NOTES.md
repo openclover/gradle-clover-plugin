@@ -10,7 +10,8 @@
 * Groovy code can use Java code of the same source set when instrumented (openclover/clover#114).
 * Support for the configuration cache.
 * With `optimizeTests`, a test task that OpenClover leaves with no tests to run no longer fails.
-* Built with Java 17 and Groovy 4.
+* The plugin itself is built with Java 17 and the Groovy 4 that Gradle 9 contains. The functional tests instrument
+  projects on Groovy 4.0.33, 5.1.4 and 6.0.1.
 
 ### Version 3.0.7
 

@@ -20,17 +20,20 @@ import groovy.xml.XmlSlurper
 /**
  * Groovy code that uses Java code of the same source set must compile when instrumented
  * (openclover/clover#114), and a source set may have more than one directory (openclover/clover#17).
+ * Runs on the latest Groovy 4, 5 and 6, or only on the one given with -PgroovyVersion.
  */
 class GroovyJavaJointProjectSpec extends AbstractFunctionalTestBase {
+    static final List<String> GROOVY_VERSIONS =
+        System.getProperty('groovyVersion', '4.0.33,5.1.4,6.0.1').split(',').collect { it.trim() }
 
-    def "Build a Groovy project whose Groovy code uses its Java code (with Gradle Version #gradle)"()
+    def "Build a Groovy #groovy project whose Groovy code uses its Java code (with Gradle Version #gradle)"()
     {
         given: "a project with Java and Groovy main and test code, and two test directories"
         projectName = 'groovy-java-joint-project'
         gradleVersion = gradle
 
         when: "the Clover report generation task is run"
-        build('clean', 'cloverGenerateReport')
+        build("-PgroovyVersion=$groovy", 'clean', 'cloverGenerateReport')
 
         then: "the Clover coverage database is generated"
         cloverDb.exists()
@@ -44,13 +47,25 @@ class GroovyJavaJointProjectSpec extends AbstractFunctionalTestBase {
 
         and: "the default arm of the switch expression (Car.groovy line 17) is instrumented and covered"
         def defaultArm = coverage.project.package.file.find { it.@name == 'Car.groovy' }.line.find { it.@num == '17' }
-        defaultArm.size() == 1
-        (defaultArm.@count.text() as int) > 0
+        !instrumentsGroovy6SwitchExpressions(groovy) || defaultArm.size() == 1
+        !instrumentsGroovy6SwitchExpressions(groovy) || (defaultArm.@count.text() as int) > 0
 
         and: "the tests of all three test directories are instrumented"
         coverage.testproject.package.file*.@name*.text().sort() == ['CarSpecTest.groovy', 'CarTest.groovy', 'EngineTest.java']
 
         where:
-        gradle << GRADLE_TEST_VERSIONS
+        [gradle, groovy] << [GRADLE_TEST_VERSIONS, GROOVY_VERSIONS].combinations()
+    }
+
+    /**
+     * Groovy 6 made switch expressions a new AST node. OpenClover instruments their default arm from 5.2
+     * (openclover/clover#330); earlier releases leave it out, so that check is skipped for them.
+     */
+    private static boolean instrumentsGroovy6SwitchExpressions(String groovy) {
+        if (!groovy.startsWith('6.')) {
+            return true
+        }
+        List<Integer> openClover = OPENCLOVER_VERSION.tokenize('.-').take(2).collect { it as int }
+        openClover[0] > 5 || (openClover[0] == 5 && openClover[1] >= 2)
     }
 }
