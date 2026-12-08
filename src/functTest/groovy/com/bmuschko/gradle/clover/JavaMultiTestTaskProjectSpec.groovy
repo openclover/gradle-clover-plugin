@@ -15,18 +15,18 @@
  */
 package com.bmuschko.gradle.clover
 
-import spock.lang.Unroll
+import groovy.xml.XmlSlurper
 
 class JavaMultiTestTaskProjectSpec extends AbstractFunctionalTestBase {
 
-    @Unroll def "Build a Java multi-test-task project #scenario"()
+    def "Build a Java multi-test-task project #scenario"()
     {
         given: "a Java multi-test-task project"
         projectName = 'java-multi-test-task-project'
         gradleVersion = CURRENT_GRADLE
 
         when: "the top-level Clover aggregation task is run"
-        build('--init-script', "$initScript", '-b', "${buildFile}.gradle", 'clean', 'cloverGenerateReport')
+        build('--init-script', "$initScript", "-PcloverTestBuild=${buildFile}", 'clean', 'cloverGenerateReport')
 
         then: "the aggregated Clover coverage database is generated"
         cloverDb.exists()

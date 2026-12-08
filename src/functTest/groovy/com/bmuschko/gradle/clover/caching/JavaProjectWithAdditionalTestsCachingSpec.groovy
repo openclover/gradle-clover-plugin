@@ -1,11 +1,9 @@
 package com.bmuschko.gradle.clover.caching
 
 import org.gradle.testkit.runner.BuildResult
-import spock.lang.Unroll
-
+import groovy.xml.XmlSlurper
 
 class JavaProjectWithAdditionalTestsCachingSpec extends AbstractCachingFunctionalSpec {
-    @Unroll
     def "correctly caches a Java project with additional tests (with Gradle Version #gradle)"() {
         given: "a Java project with additional tests"
         withProjectTemplate('java-project-with-additional-tests')

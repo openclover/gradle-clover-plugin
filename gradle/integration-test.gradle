@@ -7,24 +7,23 @@ sourceSets {
     }
 }
 
-task integrationTest(type: Test) {
+def integrationTest = tasks.register('integrationTest', Test) {
     description = 'Runs the integration tests.'
     group = 'verification'
     testClassesDirs = sourceSets.integrationTest.output.classesDirs
     classpath = sourceSets.integrationTest.runtimeClasspath
-    mustRunAfter test
-    check.dependsOn it
+    mustRunAfter tasks.named('test')
+    // There are no integration tests at present
+    failOnNoDiscoveredTests = false
 
     reports {
-        html.outputLocation = project.file("$buildDir/reports/tests/integrationTest")
-        junitXml.outputLocation = project.file("$buildDir/reports/tests/integrationTestXml")
+        html.outputLocation = layout.buildDirectory.dir('reports/tests/integrationTest')
+        junitXml.outputLocation = layout.buildDirectory.dir('reports/tests/integrationTestXml')
     }
 }
+tasks.named('check') { dependsOn integrationTest }
 
 idea.module {
-    sourceSets.integrationTest.allSource.srcDirs.each {
-        testSourceDirs += it
-    }
-
+    testSources.from(sourceSets.integrationTest.allSource.srcDirs)
     scopes.TEST.plus += [configurations.integrationTestRuntimeClasspath]
 }

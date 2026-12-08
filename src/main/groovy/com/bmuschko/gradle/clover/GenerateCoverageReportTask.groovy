@@ -15,7 +15,9 @@
  */
 package com.bmuschko.gradle.clover
 
-import org.gradle.api.file.FileCollection
+import org.gradle.api.file.ConfigurableFileCollection
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.Property
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFiles
@@ -24,55 +26,58 @@ import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 
+import groovy.xml.XmlSlurper
+import groovy.xml.slurpersupport.GPathResult
+
 /**
  * Task for generating Clover code coverage report.
  *
  * @author Benjamin Muschko
  */
 @CacheableTask
-class GenerateCoverageReportTask extends CloverReportTask {
+abstract class GenerateCoverageReportTask extends CloverReportTask {
     @Optional
     @Input
-    String filter
+    abstract Property<String> getFilter()
     @Optional
     @Input
-    String targetPercentage
+    abstract Property<String> getTargetPercentage()
     @Optional
     @Input
-    String testResultsDir
+    abstract Property<String> getTestResultsDir()
     @Optional
     @Input
-    String testResultsInclude
+    abstract Property<String> getTestResultsInclude()
     @InputFiles
     @PathSensitive(PathSensitivity.RELATIVE)
-    FileCollection coverageDatabaseFiles
+    abstract ConfigurableFileCollection getCoverageDatabaseFiles()
+
+    /**
+     * The merged Clover database of the project.
+     */
+    @Internal
+    abstract RegularFileProperty getCloverDatabaseFile()
 
     @Override
-    void generateCodeCoverage(def ant) {
-        if (allowReportGeneration()) {
-            generateReport(ant)
+    void generateCodeCoverage() {
+        if (databaseFile.exists()) {
+            generateReport()
         }
     }
 
-    private boolean allowReportGeneration() {
-        isCloverDatabaseExistent()
-    }
-
-    private boolean isCloverDatabaseExistent() {
-        databaseFile.exists()
-    }
-
-    private void generateReport(def ant) {
+    protected void generateReport() {
         logger.info 'Starting to generate Clover code coverage report.'
 
-        writeReports(ant, getFilter(), getTestResultsDir(), getTestResultsInclude())
+        runAnt('clover-report') { xml ->
+            writeReports(xml, getFilter().getOrNull(), getTestResultsDir().getOrNull(), getTestResultsInclude().getOrNull())
+        }
 
-        File cloverXml = new File("${getCloverReportsDir()}/clover.xml")
+        File cloverXml = new File(getCloverReportsDir(), 'clover.xml')
         if (cloverXml.canRead()) {
             showConsoleCoverage(cloverXml)
         }
 
-        checkTargetPercentage(ant)
+        checkTargetPercentage()
 
         logger.info 'Finished generating Clover code coverage report.'
     }
@@ -85,7 +90,7 @@ class GenerateCoverageReportTask extends CloverReportTask {
         logCoverage('Project ' + coverage.project.@name + ' test', coverage.testproject.metrics)
     }
 
-    private void logCoverage(String heading, groovy.util.slurpersupport.NodeChildren metrics) {
+    private void logCoverage(String heading, GPathResult metrics) {
         logger.quiet '{} classes coverage', heading
         logger.quiet 'Files: {} Packages: {} Classes: {} LOC: {} NCLOC: {}', metrics.@files, metrics.@packages, metrics.@classes, metrics.@loc, metrics.@ncloc
         logger.quiet 'Methods coverage {}', computePercentage(metrics.@coveredmethods?.toString(), metrics.@methods?.toString())
@@ -108,25 +113,27 @@ class GenerateCoverageReportTask extends CloverReportTask {
         }
     }
 
-    private void checkTargetPercentage(def ant) {
-        if (getTargetPercentage()) {
+    protected void checkTargetPercentage() {
+        if (getTargetPercentage().getOrNull()) {
             Map arguments = [
-                initString: "${databasePath}",
-                target: getTargetPercentage(),
+                initString: databasePath,
+                target: getTargetPercentage().get(),
                 haltOnFailure: true
             ]
 
-            if (getFilter()) {
-                arguments['filter'] = getFilter()
+            if (getFilter().getOrNull()) {
+                arguments['filter'] = getFilter().get()
             }
 
-            ant."clover-check"(arguments)
+            runAnt('clover-check') { xml ->
+                xml.'clover-check'(arguments)
+            }
         }
     }
 
     @Override
     @Internal
     File getDatabaseFile() {
-        return project.layout.buildDirectory.file(getInitString()).get().asFile
+        return getCloverDatabaseFile().get().asFile
     }
 }

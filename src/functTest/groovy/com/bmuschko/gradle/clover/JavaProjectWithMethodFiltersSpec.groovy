@@ -15,11 +15,11 @@
  */
 package com.bmuschko.gradle.clover
 
-import spock.lang.Unroll
+import groovy.xml.XmlSlurper
 
 class JavaProjectWithMethodFiltersSpec extends AbstractFunctionalTestBase {
 
-    @Unroll def "Build a Java project with method filters (with Gradle Version #gradle)"()
+    def "Build a Java project with method filters (with Gradle Version #gradle)"()
     {
         given: "a Java project with method filters"
         projectName = 'java-project-with-method-filters'

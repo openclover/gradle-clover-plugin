@@ -16,11 +16,11 @@
 package com.bmuschko.gradle.clover.caching
 
 import org.gradle.testkit.runner.BuildResult
-import spock.lang.Unroll
+import groovy.xml.XmlSlurper
 
 class GroovyProjectCompileConfigCachingSpec extends AbstractCachingFunctionalSpec {
 
-    @Unroll def "correctly caches build for a Groovy project (with Gradle Version #gradle)"() {
+    def "correctly caches build for a Groovy project (with Gradle Version #gradle)"() {
         given: "a Groovy project"
         withProjectTemplate('groovy-project-compile-config')
         gradleVersion = gradle

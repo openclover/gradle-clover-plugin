@@ -2,16 +2,17 @@ package com.bmuschko.gradle.clover
 
 import org.gradle.api.model.ObjectFactory
 import org.gradle.api.tasks.Input
-import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Internal
-import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 
 import java.util.concurrent.Callable
 
+import javax.inject.Inject
+
+import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.FileCollection
 
 import groovy.transform.CompileStatic
@@ -23,17 +24,22 @@ class CloverSourceSet {
 
     String name
 
-    @InputFiles @PathSensitive(PathSensitivity.RELATIVE) Collection<File> srcDirs = new HashSet<File>()
+    @InputFiles @PathSensitive(PathSensitivity.RELATIVE) Collection<File> srcDirs = new LinkedHashSet<File>()
 
     @Internal File classesDir
     void setClassesDir(File classesDir) {
         this.classesDir = classesDir
     }
 
-    // Workaround for limitation of @Optional (see https://github.com/gradle/gradle/issues/2016)
-    @InputDirectory @Optional @PathSensitive(PathSensitivity.RELATIVE)
-    File getClassesDirIfExists() {
-        return classesDir.exists() ? classesDir : null
+    private final ConfigurableFileCollection classesDirInput
+
+    /**
+     * The classes directory as an input. A file collection tolerates a directory that does not exist yet
+     * without checking for it, which keeps the configuration cache independent of the build directory's state.
+     */
+    @InputFiles @PathSensitive(PathSensitivity.RELATIVE)
+    FileCollection getClassesDirInput() {
+        return classesDirInput
     }
 
     @OutputDirectory File instrumentedClassesDir
@@ -49,20 +55,17 @@ class CloverSourceSet {
         this.groovy = groovy
     }
 
-    private transient Callable<FileCollection> classpathProvider
+    private final ConfigurableFileCollection compileClasspath
 
-    @Internal
-    Callable<FileCollection> getClasspathProvider() {
-        return classpathProvider
-    }
-
-    void setClasspathProvider(Callable<FileCollection> classpathProvider) {
-        this.classpathProvider = classpathProvider
+    @Inject
+    CloverSourceSet(ObjectFactory objects) {
+        compileClasspath = objects.fileCollection()
+        classesDirInput = objects.fileCollection().from({ classesDir } as Callable<File>)
     }
 
     @InputFiles @PathSensitive(PathSensitivity.RELATIVE)
-    FileCollection getCompileClasspath() {
-        return classpathProvider.call()
+    ConfigurableFileCollection getCompileClasspath() {
+        return compileClasspath
     }
 
     @Internal

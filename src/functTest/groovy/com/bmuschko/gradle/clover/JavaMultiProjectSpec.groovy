@@ -15,11 +15,11 @@
  */
 package com.bmuschko.gradle.clover
 
-import spock.lang.Unroll
+import groovy.xml.XmlSlurper
 
 class JavaMultiProjectSpec extends AbstractFunctionalTestBase {
 
-    @Unroll def "Build a Java multi-project (with Gradle Version #gradle)"()
+    def "Build a Java multi-project (with Gradle Version #gradle)"()
     {
         given: "a Java multi-project"
         projectName = 'java-multi-project'

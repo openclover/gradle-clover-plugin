@@ -19,101 +19,131 @@ import javax.inject.Inject
 
 import org.gradle.api.DefaultTask
 import org.gradle.api.InvalidUserDataException
-import org.gradle.api.file.FileCollection
-import org.gradle.api.internal.project.IsolatedAntBuilder
-import org.gradle.api.tasks.*
+import org.gradle.api.file.ConfigurableFileCollection
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.logging.LogLevel
+import org.gradle.api.provider.ListProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Classpath
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.Internal
+import org.gradle.api.tasks.Nested
+import org.gradle.api.tasks.Optional
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.TaskAction
+import org.gradle.jvm.toolchain.JavaLauncher
+import org.gradle.process.ExecOperations
+import org.gradle.work.DisableCachingByDefault
+
+import com.bmuschko.gradle.clover.internal.AntExecution
 
 /**
  * Base class for Clover report tasks.
  *
  * @author Benjamin Muschko
  */
+@DisableCachingByDefault(because = 'Abstract base class; each report task declares its own caching')
 abstract class CloverReportTask extends DefaultTask {
     /**
-     * Classpath for Clover Ant tasks.
+     * Ant and OpenClover, the classpath of the Ant process.
      */
     @Classpath
-    FileCollection cloverClasspath
+    abstract ConfigurableFileCollection getAntClasspath()
 
     /**
      * The location to write the Clover coverage database.
      */
     @Input
-    String initString
+    abstract Property<String> getInitString()
 
     /**
      * Directory for writing reports.
      */
     @Internal
-    File reportsDir
+    abstract DirectoryProperty getReportsDir()
+
+    /**
+     * The title of the reports.
+     */
+    @Input
+    abstract Property<String> getReportTitle()
 
     // Current report parameters
     @Input
-    Boolean alwaysReport
+    abstract Property<Boolean> getAlwaysReport()
     @Input
-    Boolean includeFailedTestCoverage
+    abstract Property<Boolean> getIncludeFailedTestCoverage()
     @Input
-    Integer numThreads
-    @Input
-    String timeoutInterval
+    abstract Property<Integer> getNumThreads()
+    @Input @Optional
+    abstract Property<String> getTimeoutInterval()
 
     // Enabled report types.
     @Input
-    Boolean xml
+    abstract Property<Boolean> getXml()
     @Input
-    Boolean json
+    abstract Property<Boolean> getJson()
     @Input
-    Boolean html
+    abstract Property<Boolean> getHtml()
     @Input
-    Boolean pdf
+    abstract Property<Boolean> getPdf()
     @Input
-    Boolean historical
+    abstract Property<Boolean> getHistorical()
 
     @Input
-    Collection<String> additionalColumns
+    abstract ListProperty<String> getAdditionalColumns()
 
     /**
      * Optional Clover history directory.
      */
     @Internal
-    File historyDir
+    abstract DirectoryProperty getHistoryDir()
 
     // Historical report parameters.
     @Optional
     @Input
-    String historyIncludes
+    abstract Property<String> getHistoryIncludes()
     @Optional
     @Input
-    String packageFilter
+    abstract Property<String> getPackageFilter()
     @Optional
     @Input
-    String from
+    abstract Property<String> getFrom()
     @Optional
     @Input
-    String to
+    abstract Property<String> getTo()
     @Optional
     @Input
-    String added
+    abstract Property<String> getAdded()
     @Optional
     @Input
-    Collection<String> movers
+    abstract ListProperty<String> getMovers()
+
     @Internal
-    String cloverReportBase = "clover"
+    abstract Property<String> getCloverReportBase()
+
+    /**
+     * The JVM that runs Ant.
+     */
+    @Nested @Optional
+    abstract Property<JavaLauncher> getJavaLauncher()
+
+    @Inject
+    abstract ExecOperations getExecOperations()
+
+    CloverReportTask() {
+        getCloverReportBase().convention('clover')
+    }
 
     @OutputDirectory
     @Optional
     File getHistoryDirOrNull() {
-        return historical ? historyDir : null
+        return getHistorical().get() ? getHistoryDir().get().asFile : null
     }
 
     @OutputDirectory
     File getCloverReportsDir() {
-        return new File( "${getReportsDir()}/${cloverReportBase}")
-    }
-
-    @Inject
-    IsolatedAntBuilder getAntBuilder() {
-        throw new UnsupportedOperationException();
+        return getReportsDir().dir(getCloverReportBase()).get().asFile
     }
 
     /**
@@ -122,7 +152,7 @@ abstract class CloverReportTask extends DefaultTask {
      * @return Flag
      */
     private boolean isAtLeastOneReportTypeSelected() {
-        getXml() || getJson() || getHtml() || getPdf()
+        getXml().get() || getJson().get() || getHtml().get() || getPdf().get()
     }
 
     /**
@@ -133,16 +163,16 @@ abstract class CloverReportTask extends DefaultTask {
     private List getSelectedReportTypes() {
         def selectedReportTypes = []
 
-        if(getXml()) {
+        if(getXml().get()) {
             selectedReportTypes << ReportType.XML.format
         }
-        if(getJson()) {
+        if(getJson().get()) {
             selectedReportTypes << ReportType.JSON.format
         }
-        if(getHtml()) {
+        if(getHtml().get()) {
             selectedReportTypes << ReportType.HTML.format
         }
-        if(getPdf()) {
+        if(getPdf().get()) {
             selectedReportTypes << ReportType.PDF.format
         }
 
@@ -166,40 +196,36 @@ abstract class CloverReportTask extends DefaultTask {
      *
      * @param filter Optional filter
      */
-    protected void writeReports(def ant, String filter, String testResultsDir = null, String testResultsInclude = null) {
+    protected void writeReports(def xml, String filter, String testResultsDir = null, String testResultsInclude = null) {
         File cloverReportDir = getCloverReportsDir()
 
-        if (getHistorical()) {
-            createHistoryPoint(ant, filter, testResultsDir, testResultsInclude)
+        if (getHistorical().get()) {
+            createHistoryPoint(xml, testResultsDir, testResultsInclude)
         }
 
-        if(getXml()) {
-            writeReport(ant, new File(cloverReportDir, 'clover.xml'), ReportType.XML, filter, testResultsDir, testResultsInclude)
+        if(getXml().get()) {
+            writeReport(xml, new File(cloverReportDir, 'clover.xml'), ReportType.XML, filter, testResultsDir, testResultsInclude)
         }
 
-        if(getJson()) {
-            writeReport(ant, new File(cloverReportDir, 'json'), ReportType.JSON, filter, testResultsDir, testResultsInclude)
+        if(getJson().get()) {
+            writeReport(xml, new File(cloverReportDir, 'json'), ReportType.JSON, filter, testResultsDir, testResultsInclude)
         }
 
-        if(getHtml()) {
-            writeReport(ant, new File(cloverReportDir, 'html'), ReportType.HTML, filter, testResultsDir, testResultsInclude)
+        if(getHtml().get()) {
+            writeReport(xml, new File(cloverReportDir, 'html'), ReportType.HTML, filter, testResultsDir, testResultsInclude)
         }
 
-        if(getPdf()) {
-            writeReport(ant, new File(cloverReportDir, 'clover.pdf'), ReportType.PDF, filter, testResultsDir, testResultsInclude)
+        if(getPdf().get()) {
+            writeReport(xml, new File(cloverReportDir, 'clover.pdf'), ReportType.PDF, filter, testResultsDir, testResultsInclude)
         }
     }
 
-    private void createHistoryPoint(def ant, String filter, String testResultsDir, String testResultsInclude) {
-        logger.info 'Starting to create a Clover history point in ${getHistoryDir()}.'
-
-        ant."clover-historypoint"(initString: "${databasePath}", historyDir: getHistoryDir(), overwrite: 'true') {
+    protected void createHistoryPoint(def xml, String testResultsDir, String testResultsInclude) {
+        xml.'clover-historypoint'(initString: databasePath, historyDir: getHistoryDir().get().asFile.absolutePath, overwrite: 'true') {
             if (testResultsDir) {
-                testresults(dir: testResultsDir, includes: testResultsInclude)
+                xml.testresults(dir: testResultsDir, includes: testResultsInclude)
             }
         }
-
-        logger.info 'Finished creating a Clover history point.'
     }
 
     /**
@@ -209,17 +235,17 @@ abstract class CloverReportTask extends DefaultTask {
      * @param reportType Report type
      * @param filter Optional filter
      */
-    private void writeReport(def ant, File outfile, ReportType reportType, String filter, String testResultsDir, String testResultsInclude) {
-        ant."clover-report"(initString: "${databasePath}") {
+    protected void writeReport(def xml, File outfile, ReportType reportType, String filter, String testResultsDir, String testResultsInclude) {
+        xml.'clover-report'(initString: databasePath) {
             def params = [
-                outfile: outfile,
-                title: project.name,
-                alwaysReport: alwaysReport,
-                includeFailedTestCoverage: includeFailedTestCoverage,
-                numThreads: numThreads,
+                outfile: outfile.absolutePath,
+                title: getReportTitle().get(),
+                alwaysReport: getAlwaysReport().get(),
+                includeFailedTestCoverage: getIncludeFailedTestCoverage().get(),
+                numThreads: getNumThreads().get(),
             ]
-            if (timeoutInterval) {
-                params.timeout = timeoutInterval
+            if (getTimeoutInterval().getOrNull()) {
+                params.timeout = getTimeoutInterval().get()
             }
             if (reportType == ReportType.PDF)
                 params.summary = 'true'
@@ -228,55 +254,49 @@ abstract class CloverReportTask extends DefaultTask {
                 formatParams.filter = filter
             }
 
-            current(params) {
-                format(formatParams)
+            xml.current(params) {
+                xml.format(formatParams)
                 if (testResultsDir) {
-                    testresults(dir: testResultsDir, includes: testResultsInclude)
+                    xml.testresults(dir: testResultsDir, includes: testResultsInclude)
                 }
-                if (getAdditionalColumns()) {
-                    columns {
-                        for (String jsonString in getAdditionalColumns()) {
+                if (getAdditionalColumns().get()) {
+                    xml.columns {
+                        for (String jsonString in getAdditionalColumns().get()) {
                             CloverReportColumn col = CloverReportColumn.fromJson(jsonString)
-                            String name = col.getColumn()
-                            "$name"(col.getAttributes())
+                            xml."${col.getColumn()}"(col.getAttributes())
                         }
                     }
                 }
             }
 
             // Historical report is supported only for HTML and PDF reports
-            if (getHistorical() && (reportType == ReportType.HTML || reportType == ReportType.PDF)) {
-                if (reportType == ReportType.PDF) {
-                    outfile = new File(outfile.parentFile, 'historical.pdf')
+            if (getHistorical().get() && (reportType == ReportType.HTML || reportType == ReportType.PDF)) {
+                File historicalOutfile = reportType == ReportType.PDF ? new File(outfile.parentFile, 'historical.pdf') : outfile
+                def historyParams = [ outfile: historicalOutfile.absolutePath, title: getReportTitle().get(),
+                                      historyDir: getHistoryDir().get().asFile.absolutePath, historyIncludes: getHistoryIncludes().getOrNull() ]
+                if (getPackageFilter().getOrNull()) {
+                    historyParams.packageFilter = getPackageFilter().get()
                 }
-                def historyParams = [ outfile: outfile, title: project.name, historyDir: getHistoryDir(), historyIncludes: getHistoryIncludes() ]
-                if (getPackageFilter()) {
-                    historyParams.packageFilter = getPackageFilter()
+                if (getFrom().getOrNull()) {
+                    historyParams.from = getFrom().get()
                 }
-                if (getFrom()) {
-                    historyParams.from = getFrom()
-                }
-                if (getTo()) {
-                    historyParams.to = getTo()
+                if (getTo().getOrNull()) {
+                    historyParams.to = getTo().get()
                 }
 
-                historical(historyParams) {
-                    format(formatParams)
-                    overview()
-                    coverage()
-                    metrics()
+                xml.historical(historyParams) {
+                    xml.format(formatParams)
+                    xml.overview()
+                    xml.coverage()
+                    xml.metrics()
 
-                    if (getAdded()) {
-                        HistoricalAdded fromJson = HistoricalAdded.fromJson(getAdded())
-                        fromJson.with {
-                            added(range: range, interval: interval)
-                        }
+                    if (getAdded().getOrNull()) {
+                        HistoricalAdded added = HistoricalAdded.fromJson(getAdded().get())
+                        xml.added(range: added.range, interval: added.interval)
                     }
-                    for (String jsonString : getMovers()) {
+                    for (String jsonString : getMovers().getOrElse([])) {
                         HistoricalMover mover = HistoricalMover.fromJson(jsonString)
-                        mover.with {
-                            movers(threshold: "${threshold}%", range: range, interval: interval)
-                        }
+                        xml.movers(threshold: "${mover.threshold}%", range: mover.range, interval: mover.interval)
                     }
                 }
             }
@@ -285,21 +305,24 @@ abstract class CloverReportTask extends DefaultTask {
 
     @Internal
     protected String getDatabasePath() {
-        return databaseFile.canonicalFile
+        return getDatabaseFile().canonicalPath
+    }
+
+    /**
+     * Runs the given Ant target body with OpenClover's tasks available.
+     */
+    protected void runAnt(String name, Closure<?> body) {
+        AntExecution.run(getExecOperations(), getAntClasspath().files, getJavaLauncher().getOrNull(), getTemporaryDir(),
+            name, logger, LogLevel.INFO, body)
     }
 
     @TaskAction
     void start() {
         validateConfiguration()
-        antBuilder.withClasspath(getCloverClasspath().files).execute {
-            CloverUtils.injectCloverClasspath(ant.getBuilder(), getCloverClasspath().files)
-            CloverUtils.loadCloverlib(ant.getBuilder())
-
-            generateCodeCoverage(ant)
-        }
+        generateCodeCoverage()
     }
 
-    abstract void generateCodeCoverage(def ant)
+    abstract void generateCodeCoverage()
 
     @Internal
     abstract File getDatabaseFile()

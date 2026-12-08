@@ -1,18 +1,17 @@
 package com.bmuschko.gradle.clover.caching
 
-import spock.lang.Unroll
-
+import groovy.xml.XmlSlurper
 
 class JavaMultiTestTaskCachingSpec extends AbstractCachingFunctionalSpec {
 
-    @Unroll def "Build a Java multi-test-task project (with Gradle Version #gradle)"()
+    def "Build a Java multi-test-task project (with Gradle Version #gradle)"()
     {
         given: "a Java multi-test-task project"
         withProjectTemplate('java-multi-test-task-project')
         gradleVersion = gradle
 
         when: "the top-level Clover aggregation task is run"
-        def result = build('-b', "common.gradle", 'clean', 'cloverGenerateReport')
+        def result = build("-PcloverTestBuild=common", 'clean', 'cloverGenerateReport')
 
         then:
         assertTasksExecuted(result, ':compileJava', ':compileTestJava', ':compileCustomTestJava', ':cloverInstrumentCodeForTest', ':cloverInstrumentCodeForCustomTest', ':test', ':customTest', ':cloverAggregateDatabases', ':cloverGenerateReport')
@@ -23,7 +22,7 @@ class JavaMultiTestTaskCachingSpec extends AbstractCachingFunctionalSpec {
                 excludes = ["foo"]
             }
         """
-        result = build('-b', "common.gradle", 'clean', 'cloverGenerateReport')
+        result = build("-PcloverTestBuild=common", 'clean', 'cloverGenerateReport')
 
         then: "clover tasks execute again"
         assertTasksCached(result, ':compileJava', ':compileTestJava', ':compileCustomTestJava')
@@ -34,14 +33,14 @@ class JavaMultiTestTaskCachingSpec extends AbstractCachingFunctionalSpec {
 
         when: "the sources change"
         addNewCustomTestSourceFile()
-        result = build('-b', "common.gradle", 'clean', 'cloverGenerateReport')
+        result = build("-PcloverTestBuild=common", 'clean', 'cloverGenerateReport')
 
         then: "test compile and clover tasks execute again"
         assertTasksCached(result, ':compileJava', ':compileTestJava', ':cloverInstrumentCodeForTest', ':test')
         assertTasksExecuted(result,':compileCustomTestJava', ':cloverInstrumentCodeForCustomTest', ':customTest', ':cloverAggregateDatabases', ':cloverGenerateReport')
 
         when: "the build is executed without any changes"
-        result = build('-b', "common.gradle", 'clean', 'cloverGenerateReport')
+        result = build("-PcloverTestBuild=common", 'clean', 'cloverGenerateReport')
 
         then: "the clover tasks are cached"
         assertTasksCached(result, ':compileJava', ':compileTestJava', ':compileCustomTestJava', ':cloverInstrumentCodeForTest', ':cloverInstrumentCodeForCustomTest', ':test', ':customTest', ':cloverAggregateDatabases', ':cloverGenerateReport')
@@ -53,7 +52,7 @@ class JavaMultiTestTaskCachingSpec extends AbstractCachingFunctionalSpec {
         assertCoverageIsCorrect(3)
 
         when: "the build is executed in a relocated directory"
-        result = relocateAndBuild('-b', "common.gradle", 'clean', 'cloverGenerateReport')
+        result = relocateAndBuild("-PcloverTestBuild=common", 'clean', 'cloverGenerateReport')
 
         then: "the clover tasks are cached"
         assertTasksCached(result, ':compileJava', ':compileTestJava', ':compileCustomTestJava', ':cloverInstrumentCodeForTest', ':cloverInstrumentCodeForCustomTest', ':test', ':customTest', ':cloverAggregateDatabases', ':cloverGenerateReport')

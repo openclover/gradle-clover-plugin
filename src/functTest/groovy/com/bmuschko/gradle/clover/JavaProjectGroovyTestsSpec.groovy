@@ -15,11 +15,11 @@
  */
 package com.bmuschko.gradle.clover
 
-import spock.lang.Unroll
+import groovy.xml.XmlSlurper
 
 class JavaProjectGroovyTestsSpec extends AbstractFunctionalTestBase {
 
-    @Unroll def "Build a Java project with Groovy Tests (with Gradle Version #gradle)"()
+    def "Build a Java project with Groovy Tests (with Gradle Version #gradle)"()
     {
         given: "a Java plus Groovy project"
         projectName = 'java-project-groovy-tests'

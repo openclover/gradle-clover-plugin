@@ -7,23 +7,29 @@ sourceSets {
     }
 }
 
-task functionalTest(type: Test) {
+def functionalTest = tasks.register('functionalTest', Test) {
     description = 'Runs the functional tests.'
     group = 'verification'
     testClassesDirs = sourceSets.functionalTest.output.classesDirs
     classpath = sourceSets.functionalTest.runtimeClasspath
-    mustRunAfter test, integrationTest
-    check.dependsOn it
-    
+    mustRunAfter tasks.named('test'), tasks.named('integrationTest')
+
     // See gradle.properties
     systemProperty 'gradleCurrentVersion', gradleCurrentVersion
     systemProperty 'gradleTestingVersions', gradleTestingVersions
-    
+    // Optional: OpenClover and Groovy versions, such as snapshots, for the projects under test
+    ['openCloverVersion', 'groovyVersion'].each { name ->
+        if (providers.gradleProperty(name).isPresent()) {
+            systemProperty name, providers.gradleProperty(name).get()
+        }
+    }
+
     reports {
-        html.outputLocation = project.file("$buildDir/reports/tests/functionalTest")
-        junitXml.outputLocation = project.file("$buildDir/reports/tests/functionalTestXml")
+        html.outputLocation = layout.buildDirectory.dir('reports/tests/functionalTest')
+        junitXml.outputLocation = layout.buildDirectory.dir('reports/tests/functionalTestXml')
     }
 }
+tasks.named('check') { dependsOn functionalTest }
 
 dependencies {
     functionalTestImplementation 'commons-lang:commons-lang:2.6'
@@ -34,20 +40,17 @@ gradlePlugin {
 }
 
 idea.module {
-    sourceSets.functionalTest.allSource.srcDirs.each {
-        testSourceDirs += it
-    }
-
+    testSources.from(sourceSets.functionalTest.allSource.srcDirs)
     scopes.TEST.plus += [configurations.functionalTestRuntimeClasspath]
 }
 
 eclipse {
     classpath {
         plusConfigurations += [ configurations.functionalTestRuntimeClasspath ]
-        
+
         //customizing the classes output directory:
         defaultOutputDir = file('build-eclipse')
-    
+
         //default settings for downloading sources and Javadoc:
         downloadSources = true
         downloadJavadoc = true

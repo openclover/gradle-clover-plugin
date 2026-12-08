@@ -53,11 +53,11 @@ test {
     }
 
     reports {
-        html.enabled = true
+        html.required = true
     }
 }
 
-sourceCompatibility = '1.8'
+java { sourceCompatibility = JavaVersion.VERSION_1_8 }
 
 clover {
     compiler {
@@ -70,7 +70,7 @@ clover {
         pdf = true
 
         // Test support for Clover's JUnit results coverage reporting
-        testResultsDir = project.tasks.getByName('test').reports.junitXml.destination
+        testResultsDir = project.tasks.getByName('test').reports.junitXml.outputLocation.get().asFile
         testResultsInclude = 'TEST-*.xml'
     }
 }

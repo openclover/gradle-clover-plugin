@@ -1,6 +1,20 @@
-ext.deps = [junit: 'junit:junit:4.12',
-            clover: 'org.openclover:clover:4.4.1']
+// The functional tests can run against another OpenClover, such as a snapshot, with -PopenCloverVersion
+def openCloverVersion = findProperty('openCloverVersion') ?: '5.1.1'
+
+ext.deps = [junit: 'junit:junit:4.13.2',
+            clover: "org.openclover:clover:${openCloverVersion}"]
+
+// A snapshot comes from the local Maven repository, after 'mvn install' in an OpenClover checkout
+if (openCloverVersion.endsWith('-SNAPSHOT')) {
+    allprojects {
+        repositories {
+            mavenLocal {
+                content { includeGroup 'org.openclover' }
+            }
+        }
+    }
+}
 
 // Set a specific test build directory location provided
 // via property from the AbstractFunctionalTestBase
-buildDir = testBuildDir
+layout.buildDirectory = file(testBuildDir)

@@ -16,11 +16,11 @@
 package com.bmuschko.gradle.clover.caching
 
 import com.bmuschko.gradle.clover.AbstractFunctionalTestBase
-import spock.lang.Unroll
+import groovy.xml.XmlSlurper
 
 class JavaTestOptCachingSpec extends AbstractCachingFunctionalSpec {
 
-    @Unroll def "Build a Java project with test optimization enabled (with Gradle Version #gradle)"()
+    def "Build a Java project with test optimization enabled (with Gradle Version #gradle)"()
     {
         given: "a Java project with test optimization enabled"
         withProjectTemplate('java-test-opt')

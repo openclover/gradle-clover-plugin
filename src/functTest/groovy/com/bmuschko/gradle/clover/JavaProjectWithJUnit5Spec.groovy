@@ -15,11 +15,9 @@
  */
 package com.bmuschko.gradle.clover
 
-import spock.lang.Unroll
-
 class JavaProjectWithJUnit5Spec extends AbstractFunctionalTestBase {
 
-    @Unroll def "Build a Java project with JUnit5 tests (with Gradle Version #gradle)"()
+    def "Build a Java project with JUnit5 tests (with Gradle Version #gradle)"()
     {
         given: "a Java project with JUnit5 tests"
         projectName = 'java-project-with-junit5'

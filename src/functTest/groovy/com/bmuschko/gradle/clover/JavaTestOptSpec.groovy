@@ -15,11 +15,11 @@
  */
 package com.bmuschko.gradle.clover
 
-import spock.lang.Unroll
+import groovy.xml.XmlSlurper
 
 class JavaTestOptSpec extends AbstractFunctionalTestBase {
 
-    @Unroll def "Build a Java project with test optimization enabled (with Gradle Version #gradle)"()
+    def "Build a Java project with test optimization enabled (with Gradle Version #gradle)"()
     {
         given: "a Java project with test optimization enabled"
         projectName = 'java-test-opt'
@@ -58,7 +58,8 @@ class JavaTestOptSpec extends AbstractFunctionalTestBase {
         def output = build('clean', 'cloverGenerateReport').output
 
         then: "no tests were run"
-        output.contains('For the current test set, Clover detected no modified source files')
+        // OpenClover 5 says 'OpenClover detected', older releases 'Clover detected'
+        output.contains('Clover detected no modified source files')
         output.contains('Clover included 0 test classes in this run (total # test classes : 1)')
 
         when: "the code is modified, and the Clover report generation task is run a third time"

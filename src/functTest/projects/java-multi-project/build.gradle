@@ -21,7 +21,7 @@ allprojects {
         apply plugin: 'com.bmuschko.clover'
 
         dependencies {
-            clover deps.clover
+            clover rootProject.deps.clover
         }
 
         clover {
@@ -41,10 +41,10 @@ allprojects {
 subprojects {
     apply plugin: 'java'
 
-    sourceCompatibility = '1.8'
+    java { sourceCompatibility = JavaVersion.VERSION_1_8 }
 
     dependencies {
-        testImplementation deps.junit
+        testImplementation rootProject.deps.junit
     }
-    buildDir = new File(rootProject.buildDir, name)
+    layout.buildDirectory = rootProject.layout.buildDirectory.dir(name)
 }
