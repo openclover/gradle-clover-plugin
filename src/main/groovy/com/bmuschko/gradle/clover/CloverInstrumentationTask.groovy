@@ -216,15 +216,22 @@ abstract class CloverInstrumentationTask extends DefaultTask {
 
     /**
      * Compiles main and test classes. Groovy source sets are compiled with the joint compiler.
+     *
+     * <p>Within main and within test, each compilation sees the classes compiled before it, as Gradle's
+     * own compilations do: the Groovy code of a source set can use its Java code.</p>
      */
     protected void writeCompilation(def xml, List<CloverSourceSet> mainSourceSets, List<CloverSourceSet> testSourceSets) {
+        List<File> compiledMainClasses = []
         for (CloverSourceSet sourceSet : mainSourceSets) {
-            writeCompile(xml, sourceSet, sourceSet.compileClasspath.files)
+            writeCompile(xml, sourceSet, sourceSet.compileClasspath.files + compiledMainClasses)
+            compiledMainClasses << sourceSet.instrumentedClassesDir
         }
 
         List<File> nonTestClasses = mainSourceSets.collect { it.classesDir }
+        List<File> compiledTestClasses = []
         for (CloverSourceSet sourceSet : testSourceSets) {
-            writeCompile(xml, sourceSet, sourceSet.compileClasspath.files + nonTestClasses)
+            writeCompile(xml, sourceSet, sourceSet.compileClasspath.files + nonTestClasses + compiledTestClasses)
+            compiledTestClasses << sourceSet.instrumentedClassesDir
         }
     }
 

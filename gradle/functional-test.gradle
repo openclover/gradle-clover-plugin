@@ -17,9 +17,11 @@ def functionalTest = tasks.register('functionalTest', Test) {
     // See gradle.properties
     systemProperty 'gradleCurrentVersion', gradleCurrentVersion
     systemProperty 'gradleTestingVersions', gradleTestingVersions
-    // Optional: an OpenClover version, such as a snapshot, for the projects under test
-    if (providers.gradleProperty('openCloverVersion').isPresent()) {
-        systemProperty 'openCloverVersion', providers.gradleProperty('openCloverVersion').get()
+    // Optional: OpenClover and Groovy versions, such as snapshots, for the projects under test
+    ['openCloverVersion', 'groovyVersion'].each { name ->
+        if (providers.gradleProperty(name).isPresent()) {
+            systemProperty name, providers.gradleProperty(name).get()
+        }
     }
 
     reports {

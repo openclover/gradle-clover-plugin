@@ -1,0 +1,39 @@
+plugins {
+    id 'com.bmuschko.clover'
+    id 'groovy'
+}
+
+apply from: '../deps.gradle'
+
+repositories {
+    mavenCentral()
+}
+
+// Groovy sources that use Java classes of the same source set, in main and in test,
+// and a test source set with a second directory, as in Apache Groovy's own build
+sourceSets {
+    test {
+        groovy.srcDir 'src/spec/test'
+    }
+}
+
+dependencies {
+    implementation "org.apache.groovy:groovy:${findProperty('groovyVersion') ?: '5.0.5'}"
+    testImplementation deps.junit
+    clover deps.clover
+}
+
+tasks.withType(JavaCompile) {
+    options.encoding = 'UTF-8'
+}
+
+tasks.withType(GroovyCompile) {
+    groovyOptions.encoding = 'UTF-8'
+    options.encoding = 'UTF-8'
+}
+
+clover {
+    compiler {
+        encoding = 'UTF-8'
+    }
+}
